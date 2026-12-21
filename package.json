@@ -1,0 +1,20 @@
+{
+  "name": "agrigo-mobile-shell",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Capacitor mobile shell for the AgriGo web application",
+  "scripts": {
+    "mobile:add-android": "npx cap add android",
+    "mobile:sync": "npx cap sync android",
+    "mobile:open": "npx cap open android",
+    "mobile:run": "npx cap run android"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/cli": "^7.4.3",
+    "typescript": "^5.9.3"
+  }
+}

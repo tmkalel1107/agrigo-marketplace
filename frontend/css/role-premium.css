@@ -1,0 +1,71 @@
+/* Shared premium shell for every authenticated role */
+:root { --rp-forest: #123d29; --rp-green: #2d7a45; --rp-lime: #d9f06b; --rp-paper: #fffefa; --rp-line: #e1e9df; --rp-muted: #718078; }
+
+body[data-agrigo-role] { background: #f5f8f2; }
+body[data-agrigo-role] .app-layout { background: linear-gradient(180deg, #f8faf6 0%, #f3f7f0 100%); }
+body[data-agrigo-role] .app-sidebar { background: linear-gradient(180deg, #103c28 0%, #1e6040 100%); box-shadow: 10px 0 30px rgba(16,60,40,.07); }
+body[data-agrigo-role] .sidebar-header { padding: 24px 20px 18px; }
+body[data-agrigo-role] .sidebar-brand-logo { width: 148px; height: 40px; }
+body[data-agrigo-role] .sidebar-link { margin: 4px 10px; padding: 12px 13px; border: 1px solid transparent; }
+body[data-agrigo-role] .sidebar-link.active { background: rgba(217,240,107,.17) !important; border-color: rgba(217,240,107,.25); box-shadow: inset 3px 0 var(--rp-lime), 0 8px 20px rgba(5,34,20,.12); }
+body[data-agrigo-role] .sidebar-link .nav-icon { opacity: .92; }
+body[data-agrigo-role] .app-topbar { min-height: 70px; height: auto; padding: 12px 30px; background: rgba(255,254,250,.88) !important; backdrop-filter: blur(15px); }
+body[data-agrigo-role] .topbar-title { font-family: var(--font-sans); font-size: 1.22rem; letter-spacing: -.04em; }
+body[data-agrigo-role] .topbar-actions { gap: 9px; }
+.role-location-btn, .role-membership-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 7px 12px; border: 1px solid var(--rp-line); border-radius: 999px; background: #fff; color: var(--rp-forest); font-size: .75rem; font-weight: 800; cursor: pointer; }
+.role-location-btn:hover { border-color: #a9cf87; background: #f2f8e9; }
+.role-membership-pill { border-color: #d8e9b0; background: #f1f8db; color: #446c27; cursor: default; }
+body[data-agrigo-role] .app-content { max-width: 1500px; }
+body[data-agrigo-role] .app-content > div:first-child[style*="linear-gradient"] { position: relative; overflow: hidden; padding: 30px 32px !important; border-radius: 24px !important; background: radial-gradient(circle at 90% 0%, rgba(165,222,101,.28), transparent 28%), linear-gradient(135deg, #123c28, #277449) !important; box-shadow: 0 16px 35px rgba(23,69,45,.14); }
+body[data-agrigo-role] .app-content > div:first-child[style*="linear-gradient"]::after { content: '✦'; position: absolute; right: 28px; bottom: -20px; color: rgba(217,240,107,.18); font-size: 8rem; }
+body[data-agrigo-role] .app-content > div:first-child[style*="linear-gradient"] h2 { position: relative; z-index: 1; font-family: var(--font-sans) !important; letter-spacing: -.05em; }
+body[data-agrigo-role] .app-content > div:first-child[style*="linear-gradient"] p { position: relative; z-index: 1; }
+body[data-agrigo-role] .app-content > div:first-child[style*="linear-gradient"] a { position: relative; z-index: 2; background: var(--rp-lime) !important; color: var(--rp-forest) !important; border: 0; }
+body[data-agrigo-role] .card, body[data-agrigo-role] .stat-card, body[data-agrigo-role] .form-card, body[data-agrigo-role] .panel { border-radius: 20px !important; border-color: var(--rp-line) !important; background: var(--rp-paper) !important; box-shadow: 0 9px 25px rgba(18,61,41,.055) !important; }
+body[data-agrigo-role] .card-header { padding-bottom: 16px; }
+body[data-agrigo-role] .card-header h3 { font-family: var(--font-sans); letter-spacing: -.04em; }
+body[data-agrigo-role] .stat-card { min-height: 91px; }
+body[data-agrigo-role] .stat-icon { border-radius: 14px; background: #eef7df; }
+body[data-agrigo-role] .btn-primary { background: var(--rp-forest); border-color: var(--rp-forest); }
+body[data-agrigo-role] .btn-primary:hover { background: var(--rp-green); border-color: var(--rp-green); }
+body[data-agrigo-role] .btn-secondary { background: #edf6df; color: var(--rp-forest); }
+body[data-agrigo-role] input, body[data-agrigo-role] select, body[data-agrigo-role] textarea { background: #fff !important; }
+body[data-agrigo-role] .data-table { border: 1px solid var(--rp-line); border-radius: 14px; overflow: hidden; }
+body[data-agrigo-role] .data-table th { background: #f0f6ea; }
+body[data-agrigo-role] .data-table tr:hover td { background: #fafdf7; }
+body[data-agrigo-role] .order-card { border: 1px solid var(--rp-line); border-radius: 18px; background: #fffefa; box-shadow: 0 8px 24px rgba(18,61,41,.055); }
+.premium-page-intro { display: flex; justify-content: space-between; align-items: end; gap: 18px; flex-wrap: wrap; margin-bottom: 22px; }
+.premium-page-intro h1 { margin: 0 0 5px; color: var(--rp-forest); font-family: var(--font-sans); font-size: clamp(1.5rem, 3vw, 2.1rem); letter-spacing: -.06em; }
+.premium-page-intro p { margin: 0; color: var(--rp-muted); font-size: .88rem; }
+.premium-page-kicker { display: block; margin-bottom: 6px; color: #78964b; font-size: .68rem; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; }
+.premium-feature-strip { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin-bottom: 22px; }
+.premium-feature-strip > div { display: flex; align-items: center; gap: 10px; padding: 14px; border: 1px solid #e0ebd4; border-radius: 16px; background: #f1f8e7; color: #4f684f; font-size: .76rem; }
+.premium-feature-strip b { display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 30px; border-radius: 10px; background: #d8efb5; color: var(--rp-green); }
+.premium-feature-strip strong { display: block; color: #234e30; font-size: .8rem; }
+.premium-membership-card { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 22px; padding: 20px 22px; border: 1px solid #d9e8b2; border-radius: 20px; background: linear-gradient(110deg, #f3f9df, #fcfff4); }
+.premium-membership-card h3 { margin: 2px 0 3px; color: #234e30; font-family: var(--font-sans); font-size: 1rem; }
+.premium-membership-card p { margin: 0; color: #6c7d65; font-size: .78rem; }
+.premium-membership-card .membership-mark { font-size: 1.7rem; }
+.premium-membership-card a { white-space: nowrap; }
+
+@media (max-width: 900px) {
+  body[data-agrigo-role] .app-sidebar { left: -286px; }
+  body[data-agrigo-role] .app-sidebar.open { left: 0; }
+  body[data-agrigo-role] .app-topbar { padding: 10px 14px; }
+  body[data-agrigo-role] .topbar-actions .role-membership-pill { display: none; }
+  body[data-agrigo-role] .topbar-actions .role-location-btn { display: none; }
+  .premium-feature-strip { grid-template-columns: 1fr; gap: 8px; }
+}
+@media (max-width: 620px) {
+  body[data-agrigo-role] .app-content { padding: 14px !important; }
+  body[data-agrigo-role] .topbar-title { font-size: 1rem; }
+  body[data-agrigo-role] .app-topbar .btn-outline { display: none; }
+  .premium-page-intro { align-items: start; }
+  .premium-page-intro .btn { width: 100%; }
+  .premium-membership-card { align-items: flex-start; padding: 16px; }
+  .premium-membership-card a { display: none; }
+  body[data-agrigo-role] .data-table { display: block; overflow-x: auto; white-space: nowrap; }
+  body[data-agrigo-role] .order-card-body { grid-template-columns: 1fr !important; gap: 12px !important; }
+  body[data-agrigo-role] .order-card-footer { flex-direction: column; align-items: stretch !important; gap: 10px; }
+  body[data-agrigo-role] .order-card-footer > div:last-child { display: grid !important; grid-template-columns: 1fr; }
+}

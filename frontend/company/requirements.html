@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Bulk Requirements | AgriGo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/index.css">
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <style>
+    .req-card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .req-card:hover {
+      box-shadow: var(--shadow-md);
+      transform: translateY(-1px);
+    }
+    .filter-tab {
+      padding: 8px 16px;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .filter-tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-layout">
+    <aside id="app-sidebar"></aside>
+
+    <div class="app-main">
+      <header id="app-topbar"></header>
+
+      <main class="app-content">
+        <!-- Page Header -->
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:24px;">
+          <div>
+            <h1 style="font-size:1.8rem; margin:0 0 6px;">Procurement Requirements</h1>
+            <p style="color:var(--text-secondary); margin:0; font-size:0.95rem;">
+              Monitor multi-farmer matching algorithms, supply allocations, and bulk contract fulfillment.
+            </p>
+          </div>
+          <a href="/company/post-requirement.html" class="btn btn-primary">
+            ⚡ Post New Requirement
+          </a>
+        </div>
+
+        <!-- Metrics Strip -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:18px; margin-bottom:24px;">
+          <div class="stat-card">
+            <div class="stat-icon">⚡</div>
+            <div class="stat-content">
+              <span class="stat-label">Open Requirements</span>
+              <span class="stat-value" id="metric-open">0</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">🤝</div>
+            <div class="stat-content">
+              <span class="stat-label">Confirmed Plans</span>
+              <span class="stat-value" id="metric-confirmed">0</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">⚖️</div>
+            <div class="stat-content">
+              <span class="stat-label">Total Volume (T)</span>
+              <span class="stat-value" id="metric-volume">0 T</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">📋</div>
+            <div class="stat-content">
+              <span class="stat-label">Total Posted</span>
+              <span class="stat-value" id="metric-total">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filters & Search -->
+        <div class="card" style="margin-bottom:20px; padding:12px 20px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div style="display:flex; gap:8px;" id="tabs-container">
+              <button type="button" class="filter-tab active" data-filter="all">All</button>
+              <button type="button" class="filter-tab" data-filter="open">Open Matches</button>
+              <button type="button" class="filter-tab" data-filter="confirmed">Confirmed</button>
+              <button type="button" class="filter-tab" data-filter="fulfilled">Fulfilled</button>
+              <button type="button" class="filter-tab" data-filter="cancelled">Cancelled</button>
+            </div>
+            <div style="min-width:240px;">
+              <input type="text" id="search-input" class="form-input" style="padding:6px 12px; font-size:0.9rem;" placeholder="🔍 Search crop or city...">
+            </div>
+          </div>
+        </div>
+
+        <div id="error-container" style="display:none; margin-bottom:20px;"></div>
+
+        <!-- Requirements List -->
+        <div id="requirements-container"></div>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/shell.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      AgriShell.mount({ role: 'company', active: 'requirements', title: 'My Requirements' });
+
+      const container = document.getElementById('requirements-container');
+      const errBox = document.getElementById('error-container');
+      const searchInput = document.getElementById('search-input');
+      const tabs = document.querySelectorAll('.filter-tab');
+
+      let allRequirements = [];
+      let currentFilter = 'all';
+
+      async function loadRequirements() {
+        AgriUI.renderLoading(container, 'Loading your procurement requirements...');
+        errBox.style.display = 'none';
+
+        try {
+          const res = await AgriGo.api.get('/requirements');
+          allRequirements = res.requirements || [];
+
+          updateMetrics(allRequirements);
+          renderList();
+        } catch (err) {
+          errBox.style.display = 'block';
+          AgriUI.renderError(errBox, err.message || 'Failed to load requirements.');
+          container.innerHTML = '';
+        }
+      }
+
+      function updateMetrics(list) {
+        const openCount = list.filter(r => r.status === 'open').length;
+        const confirmedCount = list.filter(r => r.status === 'confirmed').length;
+        const totalKg = list.reduce((sum, r) => sum + (Number(r.quantityKg) || 0), 0);
+        const totalTonnes = (totalKg / 1000).toFixed(1);
+
+        document.getElementById('metric-open').textContent = openCount;
+        document.getElementById('metric-confirmed').textContent = confirmedCount;
+        document.getElementById('metric-volume').textContent = `${totalTonnes} T`;
+        document.getElementById('metric-total').textContent = list.length;
+      }
+
+      function filterRequirements() {
+        const query = searchInput.value.toLowerCase().trim();
+
+        return allRequirements.filter(r => {
+          if (currentFilter !== 'all' && r.status !== currentFilter) return false;
+
+          if (query) {
+            const cropMatch = (r.productName || '').toLowerCase().includes(query);
+            const locMatch = (r.deliveryLocation || '').toLowerCase().includes(query);
+            const idMatch = (r.id || '').toLowerCase().includes(query);
+            return cropMatch || locMatch || idMatch;
+          }
+
+          return true;
+        });
+      }
+
+      function renderList() {
+        const filtered = filterRequirements();
+
+        if (!filtered.length) {
+          AgriUI.renderEmpty(
+            container,
+            'No requirements found',
+            'Post a bulk procurement requirement to match and aggregate supply across verified farmers.',
+            '<a href="/company/post-requirement.html" class="btn btn-primary btn-sm" style="margin-top:10px;">⚡ Post Bulk Requirement</a>'
+          );
+          return;
+        }
+
+        container.innerHTML = filtered.map(r => {
+          const e = AgriUI.escapeHtml;
+          const tonnes = ((Number(r.quantityKg) || 0) / 1000).toFixed(1);
+          const gradeBadge = `<span class="badge badge-primary">Min Grade ${e(r.minGrade || 'B')}</span>`;
+
+          return `
+            <div class="req-card">
+              <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:12px; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+                <div>
+                  <h3 style="font-size:1.2rem; margin:0 0 2px; color:var(--text-primary);">🌾 ${e(r.productName)}</h3>
+                  <span style="font-size:0.85rem; color:var(--text-muted);">Posted on ${AgriUI.formatDate(r.createdAt)}</span>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center;">
+                  ${gradeBadge}
+                  ${AgriUI.statusBadge(r.status)}
+                </div>
+              </div>
+
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:14px; margin-bottom:16px;">
+                <div>
+                  <span style="font-size:0.75rem; text-transform:uppercase; color:var(--text-muted); display:block;">Volume</span>
+                  <strong style="font-size:1.1rem; color:var(--primary);">${Number(r.quantityKg || 0).toLocaleString()} kg</strong>
+                  <span style="font-size:0.85rem; color:var(--text-secondary);">(${tonnes} T)</span>
+                </div>
+                <div>
+                  <span style="font-size:0.75rem; text-transform:uppercase; color:var(--text-muted); display:block;">Needed By</span>
+                  <strong style="font-size:0.95rem;">📅 ${e(r.neededBy || 'ASAP')}</strong>
+                </div>
+                <div>
+                  <span style="font-size:0.75rem; text-transform:uppercase; color:var(--text-muted); display:block;">Price Cap</span>
+                  <strong style="font-size:0.95rem;">${r.maxPricePerKg ? `₹${Number(r.maxPricePerKg)}/kg` : 'No Cap'}</strong>
+                </div>
+                <div>
+                  <span style="font-size:0.75rem; text-transform:uppercase; color:var(--text-muted); display:block;">Delivery Destination</span>
+                  <span style="font-size:0.85rem; color:var(--text-secondary);">📍 ${e(r.deliveryLocation)}</span>
+                </div>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--border); padding-top:12px; flex-wrap:wrap; gap:10px;">
+                <div style="font-size:0.85rem; color:var(--text-muted);">
+                  ID: <code style="font-size:0.8rem;">${e(r.id)}</code>
+                </div>
+                <a href="/company/requirement-details.html?id=${encodeURIComponent(r.id)}" class="btn btn-outline btn-sm" style="font-weight:600;">
+                  🔍 View Supply Plan & Matches →
+                </a>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          tabs.forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+          currentFilter = tab.getAttribute('data-filter');
+          renderList();
+        });
+      });
+
+      searchInput.addEventListener('input', () => {
+        renderList();
+      });
+
+      await loadRequirements();
+    });
+  </script>
+</body>
+</html>

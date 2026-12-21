@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Dashboard | AgriGo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/index.css">
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/mobile-premium.css">
+</head>
+<body>
+
+  <div class="app-layout">
+    <aside id="app-sidebar"></aside>
+    
+    <div class="app-main">
+      <header id="app-topbar"></header>
+      
+      <main class="app-content">
+        <!-- Welcome banner -->
+        <div class="customer-welcome-panel">
+          <div>
+            <span style="font-size:0.85rem; text-transform:uppercase; letter-spacing:1px; color:#D2E3CD; font-weight:600;">Customer Dashboard</span>
+            <h2 id="welcome-heading" style="color:white; font-size:1.8rem; margin:4px 0 6px;">Welcome to AgriGo!</h2>
+            <p style="color:#EAF2E4; font-size:0.95rem; max-width:550px;">Shop fresh farm produce directly from verified farmers without middleman markup.</p>
+          </div>
+          <a href="/products.html" class="btn btn-secondary" style="background:#EAF2E4; color:#214625; font-weight:700;">
+            🛒 Explore Farm Produce
+          </a>
+        </div>
+
+        <div id="dashboard-error-container" style="display:none; margin-bottom:24px;"></div>
+
+        <!-- Stats Grid -->
+        <div class="customer-stat-grid">
+          <div class="stat-card">
+            <div class="stat-icon">🛍️</div>
+            <div class="stat-content">
+              <span class="stat-label">Total Orders</span>
+              <span class="stat-value" id="stat-orders">0</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">🚚</div>
+            <div class="stat-content">
+              <span class="stat-label">In Transit</span>
+              <span class="stat-value" id="stat-transit">0</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">🌾</div>
+            <div class="stat-content">
+              <span class="stat-label">Available Crops</span>
+              <span class="stat-value" id="stat-crops">...</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">📍</div>
+            <div class="stat-content">
+              <span class="stat-label">Delivery Region</span>
+              <span class="stat-value" id="stat-location" style="font-size:1.1rem; font-family:var(--font-sans);">Pune</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Orders & Featured Produce -->
+        <div class="customer-dashboard-grid">
+          
+          <div class="card">
+            <div class="card-header">
+              <h3 style="font-size:1.2rem;">My Recent Orders</h3>
+              <a href="/customer/orders.html" class="btn btn-outline btn-sm">All Orders</a>
+            </div>
+            <div id="orders-container"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 style="font-size:1.2rem;">Fresh Harvest Arrivals</h3>
+              <a href="/products.html" class="btn btn-outline btn-sm">Marketplace</a>
+            </div>
+            <div id="featured-container"></div>
+          </div>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/shell.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      AgriShell.mount({ role: 'buyer', active: 'dashboard', title: 'Customer Dashboard' });
+
+      const user = AgriGo.Auth.user;
+      if (user) {
+        document.getElementById('welcome-heading').textContent = `Welcome, ${user.firstName}!`;
+      }
+
+      const oCont = document.getElementById('orders-container');
+      const fCont = document.getElementById('featured-container');
+      const errBox = document.getElementById('dashboard-error-container');
+
+      async function loadCustomerDashboard() {
+        AgriUI.renderLoading(oCont, 'Loading your recent orders...');
+        AgriUI.renderLoading(fCont, 'Loading fresh harvest arrivals...');
+        errBox.style.display = 'none';
+
+        try {
+          const [orderRes, prodRes] = await Promise.all([
+            AgriGo.api.get('/orders'),
+            AgriGo.api.get('/products')
+          ]);
+
+          const orders = orderRes.orders || [];
+          const products = prodRes.products || [];
+
+          document.getElementById('stat-orders').textContent = orders.length;
+          document.getElementById('stat-transit').textContent = orders.filter(o => o.status === 'in_progress' || o.status === 'confirmed').length;
+          document.getElementById('stat-crops').textContent = prodRes.count || products.length;
+
+          // Render recent orders
+          if (!orders.length) {
+            AgriUI.renderEmpty(oCont, 'No orders placed yet', 'Browse the marketplace to buy direct produce from local farmers.', '<a href="/products.html" class="btn btn-primary btn-sm" style="margin-top:10px;">🛒 Shop Produce</a>');
+          } else {
+            oCont.innerHTML = `
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Order #</th>
+                      <th>Total</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${orders.slice(0, 4).map(o => `
+                      <tr>
+                        <td><strong>#${o._id ? o._id.slice(-6).toUpperCase() : o.id}</strong></td>
+                        <td>${AgriUI.formatINR(o.totalAmount)}</td>
+                        <td>${AgriUI.statusBadge(o.status)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `;
+          }
+
+          // Render fresh harvest list
+          if (!products.length) {
+            AgriUI.renderEmpty(fCont, 'No produce available', 'Check back later for newly listed crops.');
+          } else {
+            fCont.innerHTML = `
+              <div style="display:flex; flex-direction:column; gap:12px;">
+                ${products.slice(0, 3).map(p => `
+                  <div style="display:flex; justify-content:space-between; align-items:center; padding:12px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--cream);">
+                    <div>
+                      <h4 style="font-size:1.05rem; margin-bottom:2px;">${AgriUI.escapeHtml(p.name)}</h4>
+                      <span style="font-size:0.82rem; color:var(--muted);">By ${AgriUI.escapeHtml(p.farmerName || 'Farmer')} • ${p.farmerRating ? '★ ' + p.farmerRating.toFixed(1) : ''}</span>
+                    </div>
+                    <div style="text-align:right;">
+                      <div style="font-weight:700; color:var(--dark-green);">${AgriUI.formatINR(p.pricePerKg)}/kg</div>
+                      <span style="font-size:0.75rem; color:var(--muted);">${p.quantityKg} kg left</span>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            `;
+          }
+
+        } catch (err) {
+          errBox.style.display = 'block';
+          AgriUI.renderError(errBox, err.message || 'Failed to load customer dashboard data.', loadCustomerDashboard);
+          oCont.innerHTML = '';
+          fCont.innerHTML = '';
+        }
+      }
+
+      loadCustomerDashboard();
+    });
+  </script>
+</body>
+</html>

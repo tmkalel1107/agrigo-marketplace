@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Produce Marketplace | AgriGo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/index.css">
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/mobile-premium.css">
+  <style>
+    .marketplace-header { margin-bottom: 0; }
+    .filter-card { margin-bottom: 28px; }
+    .category-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .chip-btn {
+      padding: 6px 14px;
+      border-radius: var(--radius-full);
+      border: 1.5px solid var(--border);
+      background: var(--white);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .chip-btn:hover {
+      border-color: var(--primary);
+      background: var(--light-green);
+    }
+    .chip-btn.active {
+      background: var(--primary);
+      color: var(--white);
+      border-color: var(--primary);
+    }
+    .product-grid { margin-bottom: 48px; }
+    .floating-cart-btn {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      background: var(--primary);
+      color: var(--white);
+      padding: 14px 22px;
+      border-radius: var(--radius-full);
+      box-shadow: var(--shadow-float);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      z-index: 100;
+      text-decoration: none;
+      transition: var(--transition);
+    }
+    .floating-cart-btn:hover {
+      background: var(--dark-green);
+      transform: scale(1.04);
+      color: var(--white);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <header class="navbar market-navbar">
+    <div class="nav-container container">
+      <a href="/index.html" class="logo">
+        <img class="brand-logo" src="/agrigo-logo.svg" alt="AgriGo" width="282" height="64">
+      </a>
+
+      <div class="nav-actions market-nav-actions" id="market-nav-actions">
+        <span class="market-location">📍 Pune</span>
+        <a href="/customer/cart.html" class="btn btn-outline btn-sm market-cart-link" id="cart-nav-link">
+          🛍️ <span>Cart</span> <span class="badge badge-primary" id="cart-count-badge">0</span>
+        </a>
+        <a href="/login.html" class="btn btn-primary btn-sm" id="auth-nav-btn">Sign In</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Banner -->
+  <section class="marketplace-header premium-market-hero">
+    <div class="container">
+      <div class="market-hero-copy">
+        <span class="market-kicker">🌱 DIRECT FROM VERIFIED FARMS</span>
+        <h1>Fresh produce,<br><span>straight from farms.</span></h1>
+        <p>Quality produce from local farmers, fair prices and dependable delivery—now in a simpler shopping experience.</p>
+      </div>
+      <div class="market-search-wrap">
+        <span class="market-search-icon">⌕</span>
+        <input type="text" id="search-input" placeholder="Search vegetables, grains, pulses..." autocomplete="off">
+        <button type="button" class="market-search-action" aria-label="Search">Search</button>
+      </div>
+      <div class="market-trust-row">
+        <span>✓ Verified farmers</span><span>✓ Fresh harvests</span><span>✓ Secure payments</span>
+        <button type="button" id="detect-location-btn" class="market-location-action">📍 Use my current location</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="container market-offer-strip">
+    <div class="offer-icon">🌾</div>
+    <div><strong>Farm fresh, fairly priced</strong><span>Buy direct and support local growers</span></div>
+    <span class="offer-arrow">→</span>
+  </div>
+
+  <!-- Main Marketplace Content -->
+  <main class="container">
+    
+    <!-- Filter Panel -->
+    <div class="filter-card market-filter-card">
+      <div class="market-filter-heading"><div><span class="market-section-kicker">SHOP BY CATEGORY</span><h2>What are you looking for?</h2></div><span class="market-filter-note">Fresh listings updated regularly</span></div>
+      <div class="category-chips" id="category-chips">
+        <button type="button" class="chip-btn active" data-category="">✨ All Produce</button>
+        <button type="button" class="chip-btn" data-category="grains">🌾 Grains</button>
+        <button type="button" class="chip-btn" data-category="vegetables">🥕 Vegetables</button>
+        <button type="button" class="chip-btn" data-category="pulses">🥣 Pulses</button>
+        <button type="button" class="chip-btn" data-category="oilseeds">🌻 Oilseeds</button>
+        <button type="button" class="chip-btn" data-category="fruits">🍎 Fruits</button>
+        <button type="button" class="chip-btn" data-category="other">📦 Other</button>
+      </div>
+      <div class="market-filter-controls">
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="grade-select">Minimum Grade</label>
+          <select id="grade-select" class="form-control">
+            <option value="">All Grades (A, B, C)</option>
+            <option value="A">Grade A Only</option>
+            <option value="B">Grade B & Above (A, B)</option>
+            <option value="C">Grade C & Above</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="location-input">Your Location (Distance)</label>
+          <input type="text" id="location-input" class="form-control" placeholder="e.g. Pune, Kolhapur">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label" for="sort-select">Sort By</label>
+          <select id="sort-select" class="form-control">
+            <option value="newest">Newest Harvest</option>
+            <option value="price">Price: Low to High</option>
+            <option value="rating">Farmer Rating</option>
+            <option value="quantity">Quantity Available</option>
+            <option value="distance">Nearest Distance</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results Status Bar -->
+    <div class="market-results-heading">
+      <div><span class="market-section-kicker">TODAY'S HARVEST</span><h2 id="results-count-heading">Available Crops</h2></div>
+      <span id="active-filter-summary"></span>
+    </div>
+
+    <!-- Error Banner Container -->
+    <div id="marketplace-error-container" style="display:none; margin-bottom:24px;"></div>
+
+    <!-- Product Grid Container -->
+    <div id="product-grid" class="product-grid"></div>
+
+  </main>
+
+  <!-- Floating Cart Button -->
+  <a href="/customer/cart.html" class="floating-cart-btn" id="floating-cart-btn">
+    <span>🛍️ View Cart</span>
+    <span class="badge" style="background:#EAF2E4; color:#214625; font-size:0.85rem;" id="floating-cart-count">0 items</span>
+  </a>
+
+  <nav class="market-mobile-nav" aria-label="Quick navigation">
+    <a href="/products.html" class="active"><span>⌂</span><small>Shop</small></a>
+    <a href="#category-chips"><span>☷</span><small>Categories</small></a>
+    <a href="/customer/cart.html"><span>🛍️</span><small>Cart</small></a>
+    <a href="/login.html"><span>◯</span><small>Account</small></a>
+  </nav>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/cart.js"></script>
+  <script src="/products.js"></script>
+</body>
+</html>

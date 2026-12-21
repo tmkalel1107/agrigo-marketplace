@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Operations Portal | AgriGo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/index.css">
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+
+  <div class="app-layout">
+    <aside id="app-sidebar"></aside>
+    
+    <div class="app-main">
+      <header id="app-topbar"></header>
+      
+      <main class="app-content">
+        <!-- Admin Banner -->
+        <div style="background: linear-gradient(135deg, #1e3a20 0%, #214625 100%); color:white; padding:28px 32px; border-radius:var(--radius-md); margin-bottom:28px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+          <div>
+            <span style="font-size:0.85rem; text-transform:uppercase; letter-spacing:1px; color:#D2E3CD; font-weight:600;">System Administration</span>
+            <h2 style="color:white; font-size:1.8rem; margin:4px 0 6px;">AgriGo Operations Hub</h2>
+            <p style="color:#EAF2E4; font-size:0.95rem; max-width:560px;">Platform oversight, GST verification, third-party logistics allocation, and supply chain telemetry.</p>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <a href="/admin/deliveries.html" class="btn btn-secondary" style="background:#EAF2E4; color:#214625; font-weight:700;">
+              🚚 Assign Logistics
+            </a>
+          </div>
+        </div>
+
+        <div id="dashboard-error-container" style="display:none; margin-bottom:24px;"></div>
+
+        <!-- System Stats Grid -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:20px; margin-bottom:28px;">
+          <div class="stat-card">
+            <div class="stat-icon">👥</div>
+            <div class="stat-content">
+              <span class="stat-label">Total Users</span>
+              <span class="stat-value" id="stat-users">...</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">🌾</div>
+            <div class="stat-content">
+              <span class="stat-label">Active Listings</span>
+              <span class="stat-value" id="stat-products">...</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">📦</div>
+            <div class="stat-content">
+              <span class="stat-label">Total Orders</span>
+              <span class="stat-value" id="stat-orders">...</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">🚚</div>
+            <div class="stat-content">
+              <span class="stat-label">Active Deliveries</span>
+              <span class="stat-value" id="stat-deliveries">...</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Operations Tables -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(360px, 1fr)); gap:24px;">
+          
+          <div class="card">
+            <div class="card-header">
+              <h3 style="font-size:1.2rem;">Recent Platform Orders</h3>
+              <a href="/admin/orders.html" class="btn btn-outline btn-sm">All Orders</a>
+            </div>
+            <div id="admin-orders-container"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 style="font-size:1.2rem;">Logistics & Deliveries</h3>
+              <a href="/admin/deliveries.html" class="btn btn-outline btn-sm">Manage Deliveries</a>
+            </div>
+            <div id="admin-deliveries-container"></div>
+          </div>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/shell.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      AgriShell.mount({ role: 'admin', active: 'dashboard', title: 'Admin Operations' });
+
+      const oCont = document.getElementById('admin-orders-container');
+      const dCont = document.getElementById('admin-deliveries-container');
+      const errBox = document.getElementById('dashboard-error-container');
+
+      async function loadAdminDashboard() {
+        AgriUI.renderLoading(oCont, 'Loading recent orders...');
+        AgriUI.renderLoading(dCont, 'Loading delivery legs...');
+        errBox.style.display = 'none';
+
+        try {
+          const [statsRes, orderRes, delivRes] = await Promise.all([
+            AgriGo.api.get('/admin/stats'),
+            AgriGo.api.get('/orders'),
+            AgriGo.api.get('/deliveries')
+          ]);
+
+          const stats = statsRes.stats || statsRes;
+          const orders = orderRes.orders || [];
+          const deliveries = delivRes.deliveries || [];
+
+          const totalUsers = typeof stats.users === 'object' ? Object.values(stats.users).reduce((a, b) => a + b, 0) : stats.users;
+          document.getElementById('stat-users').textContent = totalUsers || '0';
+          document.getElementById('stat-products').textContent = stats.supply?.activeListings || '0';
+          document.getElementById('stat-orders').textContent = stats.orders?.total || orders.length;
+          document.getElementById('stat-deliveries').textContent = deliveries.length;
+
+          // Render orders
+          if (!orders.length) {
+            AgriUI.renderEmpty(oCont, 'No orders in system', 'Platform orders will appear here for monitoring.');
+          } else {
+            oCont.innerHTML = `
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Order #</th>
+                      <th>Type</th>
+                      <th>Total</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${orders.slice(0, 5).map(o => `
+                      <tr>
+                        <td><strong>#${o._id ? o._id.slice(-6).toUpperCase() : o.id}</strong></td>
+                        <td><span class="badge badge-active">${o.orderType || 'individual'}</span></td>
+                        <td>${AgriUI.formatINR(o.totalAmount)}</td>
+                        <td>${AgriUI.statusBadge(o.status)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `;
+          }
+
+          // Render deliveries
+          if (!deliveries.length) {
+            AgriUI.renderEmpty(dCont, 'No delivery legs', 'Order deliveries will appear here for logistics partner dispatch.');
+          } else {
+            dCont.innerHTML = `
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Pickup</th>
+                      <th>Destination</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${deliveries.slice(0, 5).map(d => `
+                      <tr>
+                        <td>${AgriUI.escapeHtml(d.pickupLocation || 'Farm')}</td>
+                        <td>${AgriUI.escapeHtml(d.deliveryLocation || 'Hub')}</td>
+                        <td>${AgriUI.statusBadge(d.status)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `;
+          }
+
+        } catch (err) {
+          errBox.style.display = 'block';
+          AgriUI.renderError(errBox, err.message || 'Failed to load admin dashboard data.', loadAdminDashboard);
+          oCont.innerHTML = '';
+          dCont.innerHTML = '';
+        }
+      }
+
+      loadAdminDashboard();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,150 @@
+
+/* AgriGo — premium visual refresh
+   Deliberately restrained motion; existing application behaviour is untouched. */
+:root{
+  --primary:#24543b;--dark-green:#173d2c;--fresh-green:#7a9b58;
+  --light-green:#e8efe2;--cream:#f6f3e9;--white:#fffdf8;
+  --text:#23342a;--muted:#68766b;--border:#e2e7dc;
+  --shadow-sm:0 8px 24px rgba(24,55,39,.06);
+  --shadow-md:0 18px 46px rgba(24,55,39,.11);
+  --shadow-lg:0 28px 70px rgba(24,55,39,.16);
+  --radius-sm:12px;--radius-md:20px;--radius-lg:30px;
+}
+html{scroll-padding-top:90px}
+body{background:#fbfaf5;color:var(--text);font-family:'DM Sans',sans-serif;line-height:1.7}
+h1,h2,h3,h4{letter-spacing:-.035em}
+.container{width:min(1220px,calc(100% - 56px));padding:0}
+.navbar{padding:13px 0;background:rgba(255,253,248,.94);border-bottom:1px solid rgba(31,73,51,.09);box-shadow:0 5px 25px rgba(20,50,35,.045)}
+.nav-container{width:min(1320px,calc(100% - 56px));padding:0}
+.logo{gap:12px}.logo svg{width:39px;height:39px}
+.logo .brand-logo{display:block;width:164px;height:42px;object-fit:contain;object-position:left center}
+.footer-brand .brand-logo{width:190px;height:48px}
+.logo-text{font-size:1.48rem;letter-spacing:-.045em;color:var(--dark-green);background:none;-webkit-text-fill-color:currentColor;animation:none}
+.nav-links{gap:clamp(14px,2vw,28px);align-items:center}
+.nav-links a{font-size:.88rem;font-weight:600;color:#405447}
+.nav-links a::after{height:2px;background:var(--fresh-green)}
+.nav-actions{align-items:center;gap:9px}
+.btn{border-radius:999px;padding:12px 21px;font-weight:700;letter-spacing:-.01em;transition:transform .22s ease,box-shadow .22s ease,background .22s ease}
+.btn-primary{background:var(--dark-green);box-shadow:0 8px 18px rgba(23,61,44,.15)}
+.btn-primary:hover{background:#285c40;transform:translateY(-2px);box-shadow:0 12px 25px rgba(23,61,44,.2)}
+.btn-outline{border:1px solid #b8c6b7;color:var(--dark-green);background:rgba(255,255,255,.55)}
+.btn-outline:hover{background:#edf2e9;color:var(--dark-green);border-color:#7d9b7f}
+.btn-secondary,.lang-toggle-btn{background:#edf2e9;border:1px solid #dce6d8;color:var(--dark-green)}
+.hero{padding:clamp(76px,9vw,126px) 0 104px;background:radial-gradient(ellipse at 80% 20%,rgba(193,211,164,.34),transparent 35%),linear-gradient(135deg,#f8f7ef 0%,#eef3e8 52%,#f9f6ec 100%);position:relative;isolation:isolate}
+#particle-canvas{opacity:.18}
+.hero-grid{grid-template-columns:minmax(0,1.02fr) minmax(420px,.98fr);gap:clamp(48px,7vw,100px)}
+.hero-content{max-width:620px}
+.hero .badge{background:#e3ecdc;color:#315d3f;border:1px solid #d5e2ce;padding:8px 14px;font-size:.7rem;letter-spacing:.13em;border-radius:999px;margin-bottom:25px}
+.hero-title{font-size:clamp(3.5rem,6.3vw,5.65rem);line-height:1.02;letter-spacing:-.065em;margin-bottom:26px;color:#193e2d}
+.hero-title .highlight{color:#78944f;position:relative;white-space:nowrap}
+.hero-desc{max-width:560px;color:#5d6d61;font-size:1.08rem;line-height:1.85;margin-bottom:32px}
+.hero-buttons{display:flex;flex-wrap:wrap;gap:13px}
+.hero-buttons .btn{min-height:54px}
+.hero-media{padding:0 12px 12px 0}
+.hero-img-wrapper{border-radius:34px;overflow:visible;box-shadow:none;position:relative;transform:none!important}
+.hero-img-wrapper:before{content:"";position:absolute;inset:22px -14px -14px 22px;border-radius:34px;background:#d9e4cd;z-index:-1}
+.hero-img{width:100%;height:clamp(390px,43vw,560px);object-fit:cover;border-radius:34px;box-shadow:var(--shadow-lg);filter:saturate(.88)}
+.float-card{border:1px solid rgba(255,255,255,.7);background:rgba(255,253,248,.94);backdrop-filter:blur(14px);border-radius:17px;padding:13px 17px;box-shadow:0 12px 35px rgba(24,55,39,.12)}
+.float-num{font-size:1.35rem;color:var(--dark-green);font-weight:800}
+.float-label{font-size:.76rem;color:#66756a}
+.card-1{left:-28px;top:17%}.card-2{right:-22px;bottom:22%}.card-3{left:8%;bottom:-22px}
+.roles-section,.products-section,.categories-section,.grouping-section,.how-section,.benefits-section{padding:clamp(72px,8vw,108px) 0}
+.roles-section{background:#fbfaf5}
+.products-section,.how-section{background:#fffdf8}
+.categories-section,.benefits-section{background:#f3f5ed}
+.section-header{max-width:720px;margin:0 auto 48px}
+.section-header h2{font-size:clamp(2.1rem,3.8vw,3.15rem);line-height:1.12;color:#1c4430;margin-bottom:14px}
+.section-header p{font-size:1.02rem;color:#718075;line-height:1.75}
+.roles-grid{gap:24px}
+.role-card,.product-card,.benefit-card,.step-card{border:1px solid #e4e9df;border-radius:22px;box-shadow:var(--shadow-sm);background:#fffdf8;overflow:hidden;transition:transform .28s ease,box-shadow .28s ease,border-color .28s ease}
+.role-card:hover,.product-card:hover,.benefit-card:hover,.step-card:hover{transform:translateY(-6px);box-shadow:var(--shadow-md);border-color:#c6d5bd}
+.role-img-wrap{height:220px;overflow:hidden}
+.role-img-wrap img{width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.role-card:hover .role-img-wrap img{transform:scale(1.045)}
+.role-icon-wrapper{margin-top:-25px;position:relative;z-index:2;padding-left:24px}
+.role-icon-circle{width:52px;height:52px;border:4px solid #fffdf8;background:#e9f0e3;color:var(--dark-green);box-shadow:0 5px 14px rgba(20,50,35,.08);font-size:1.35rem}
+.role-body{padding:17px 25px 26px}
+.role-tag{font-size:.68rem;letter-spacing:.14em;color:#78944f;font-weight:800}
+.role-body h3{font-size:1.45rem;line-height:1.25;margin:9px 0 10px;color:#1d4430}
+.role-body p{font-size:.92rem;color:#6c796f;line-height:1.75;min-height:76px}
+.role-btn{margin-top:17px}
+.product-grid{gap:22px}
+.product-card{border-radius:20px}
+.product-card img{height:205px}
+.product-details{padding:19px 20px 22px}
+.product-details h4{font-size:1.18rem}
+.grouping-wrapper{border:1px solid #e1e8dc;border-radius:28px;padding:clamp(28px,5vw,58px);gap:48px;background:#fffdf8;box-shadow:var(--shadow-md)}
+.grouping-text h2{font-size:clamp(2rem,3.4vw,2.8rem);line-height:1.15}
+.grouping-text p{line-height:1.8}
+.grouping-diagram{background:#f3f5ed;border:1px solid #e2e8dc;border-radius:20px}
+.node{border-radius:13px;padding:17px}
+.company-node{border-left:4px solid #78944f}
+.steps-grid,.benefits-grid{gap:20px}
+.step-card,.benefit-card{padding:27px 24px;border-radius:20px}
+.step-num{font-size:2.15rem;color:#8aa36b}
+.step-card h4,.benefit-card h3{font-size:1.16rem;color:#1e4631}
+.step-card p,.benefit-card p{line-height:1.75;color:#718075}
+.b-icon{width:48px;height:48px;border-radius:15px;background:#eaf0e4;display:grid;place-items:center;font-size:1.55rem}
+.footer{background:#173d2c;padding-top:70px}
+.footer-grid{gap:38px}
+.footer-brand .logo-text{color:#fff;-webkit-text-fill-color:#fff}
+.footer-bottom{border-color:rgba(255,255,255,.14)}
+/* New business model cards inherit the same visual language */
+.ks-model-grid .role-card{min-height:245px}
+@media(max-width:1100px){
+ .nav-links{gap:13px}.nav-links a{font-size:.8rem}
+ .hero-grid{grid-template-columns:1fr 1fr;gap:38px}
+ .hero-title{font-size:clamp(3.1rem,5.5vw,4.5rem)}
+}
+@media(max-width:900px){
+ .nav-links,.nav-actions{display:none}.hamburger{display:flex}
+ .hero-grid{grid-template-columns:1fr;gap:44px}
+ .hero-media{order:-1;max-width:650px;width:100%;margin:auto;padding:0 10px 10px}
+ .hero-img{height:clamp(320px,58vw,480px)}
+ .hero-content{max-width:720px;text-align:center;margin:auto}
+ .hero-desc{margin-left:auto;margin-right:auto}
+ .hero-buttons{justify-content:center}
+ .roles-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:640px){
+ .container,.nav-container{width:calc(100% - 36px);padding:0}
+ .navbar{padding:11px 0}
+ .logo-text{font-size:1.25rem}
+ .hero{padding:42px 0 70px}
+ .hero-grid{gap:35px}
+ .hero-title{font-size:clamp(2.65rem,12vw,3.8rem);line-height:1.04}
+ .hero-desc{font-size:.98rem}
+ .hero-buttons{flex-direction:column;align-items:stretch}
+ .hero-buttons .btn{width:100%}
+ .hero-img{height:320px;border-radius:24px}
+ .hero-img-wrapper:before{inset:14px -7px -8px 14px;border-radius:24px}
+ .float-card{padding:9px 12px;border-radius:13px}
+ .float-num{font-size:1.08rem}.float-label{font-size:.67rem}
+ .card-1{left:-8px;top:12%}.card-2{right:-8px;bottom:18%}.card-3{left:6%;bottom:-18px}
+ .roles-grid,.product-grid,.grid-2,.benefits-grid,.steps-grid{grid-template-columns:1fr}
+ .section-header{margin-bottom:34px}
+ .section-header h2{font-size:2.15rem}
+ .role-img-wrap{height:205px}
+ .role-body p{min-height:0}
+ .grouping-wrapper{padding:25px 19px;gap:28px}
+ .grouping-diagram{padding:18px}
+ .farmer-nodes{grid-template-columns:1fr 1fr}
+ .footer-grid{grid-template-columns:1fr;gap:28px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
+
+/* AgriGo brand assets */
+.logo { text-decoration: none; flex: 0 0 auto; }
+.brand-logo { display: block; object-fit: contain; object-position: left center; }
+.footer-logo .brand-logo { width: 190px; height: 48px; }
+@media (max-width: 900px) {
+  .logo .brand-logo { width: 150px; height: 39px; }
+  .footer-logo .brand-logo { width: 175px; height: 45px; }
+}
+@media (max-width: 520px) {
+  .logo .brand-logo { width: 136px; height: 36px; }
+}

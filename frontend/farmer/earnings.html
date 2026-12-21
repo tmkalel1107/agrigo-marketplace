@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Earnings & Financials | AgriGo Farmer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/index.css">
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+
+  <div class="app-layout">
+    <aside id="app-sidebar"></aside>
+
+    <div class="app-main">
+      <header id="app-topbar"></header>
+
+      <main class="app-content">
+        <div style="margin-bottom:24px;">
+          <h2 style="font-size:1.8rem; margin-bottom:4px;">Farmer Financials & Settlement Ledger</h2>
+          <p style="color:var(--muted); font-size:0.95rem;">Authoritative earnings computed strictly from verified ledger entries, escrow holds, and bank payout records.</p>
+        </div>
+
+        <div id="error-container" style="display:none; margin-bottom:20px;"></div>
+
+        <!-- Six Ledger Buckets KPI Cards -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:16px; margin-bottom:28px;">
+          <div class="stat-card">
+            <div class="stat-icon">⏳</div>
+            <div class="stat-content">
+              <span class="stat-label">1. In Escrow (Pending)</span>
+              <span class="stat-value" id="kpi-awaiting" style="color:var(--warning);">₹0.00</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">📦</div>
+            <div class="stat-content">
+              <span class="stat-label">2. Earned (Delivery Hold)</span>
+              <span class="stat-value" id="kpi-earned" style="color:var(--primary);">₹0.00</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">💵</div>
+            <div class="stat-content">
+              <span class="stat-label">3. Payable (Matured)</span>
+              <span class="stat-value" id="kpi-payable" style="color:var(--success); font-weight:700;">₹0.00</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">🏦</div>
+            <div class="stat-content">
+              <span class="stat-label">4. In Payout Batch</span>
+              <span class="stat-value" id="kpi-processing">₹0.00</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">✅</div>
+            <div class="stat-content">
+              <span class="stat-label">5. Paid Out (Bank)</span>
+              <span class="stat-value" id="kpi-paidout">₹0.00</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">⚖️</div>
+            <div class="stat-content">
+              <span class="stat-label">6. Adjustments</span>
+              <span class="stat-value" id="kpi-adjustments" style="color:var(--danger);">₹0.00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ledger Journal & Payout History -->
+        <div style="display:grid; grid-template-columns: 1fr; gap:24px;">
+          
+          <!-- Payout History Card -->
+          <div class="card">
+            <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <h3 style="font-size:1.15rem; margin-bottom:2px;">Bank Payout History</h3>
+                <span style="font-size:0.85rem; color:var(--muted);">Direct bank transfers executed by platform finance</span>
+              </div>
+              <span id="payout-count-label" style="color:var(--muted); font-size:0.85rem;"></span>
+            </div>
+            <div id="payouts-table-container"></div>
+          </div>
+
+          <!-- Recent Ledger Entries Journal Card -->
+          <div class="card">
+            <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <h3 style="font-size:1.15rem; margin-bottom:2px;">Recent Settlement Journal</h3>
+                <span style="font-size:0.85rem; color:var(--muted);">Immutable ledger lines (sales, fees, holds, adjustments)</span>
+              </div>
+              <span id="ledger-count-label" style="color:var(--muted); font-size:0.85rem;"></span>
+            </div>
+            <div id="ledger-table-container"></div>
+          </div>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/shell.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      AgriShell.mount({ role: 'farmer', active: 'earnings', title: 'Earnings & Financials' });
+
+      const payoutsCont = document.getElementById('payouts-table-container');
+      const ledgerCont = document.getElementById('ledger-table-container');
+      const errBox = document.getElementById('error-container');
+
+      async function loadEarnings() {
+        AgriUI.renderLoading(payoutsCont, 'Loading payout history...');
+        AgriUI.renderLoading(ledgerCont, 'Loading settlement journal...');
+        errBox.style.display = 'none';
+
+        try {
+          // Authoritative endpoints
+          const [earningsRes, payoutsRes] = await Promise.all([
+            AgriGo.api.get('/farmer/earnings'),
+            AgriGo.api.get('/farmer/payouts'),
+          ]);
+
+          const balances = earningsRes.balances || {};
+          const recentEntries = earningsRes.recentEntries || [];
+          const payouts = payoutsRes.payouts || [];
+
+          // Update 6 KPI Cards
+          document.getElementById('kpi-awaiting').textContent = AgriUI.formatINR(balances.awaitingRupees || 0);
+          document.getElementById('kpi-earned').textContent = AgriUI.formatINR(balances.earnedRupees || 0);
+          document.getElementById('kpi-payable').textContent = AgriUI.formatINR(balances.payableRupees || 0);
+          document.getElementById('kpi-processing').textContent = AgriUI.formatINR(balances.processingPayoutRupees || 0);
+          document.getElementById('kpi-paidout').textContent = AgriUI.formatINR(balances.paidOutRupees || 0);
+          document.getElementById('kpi-adjustments').textContent = AgriUI.formatINR(balances.adjustmentsRupees || 0);
+
+          // Render Payouts Table
+          document.getElementById('payout-count-label').textContent = `${payouts.length} transfers`;
+          if (!payouts.length) {
+            AgriUI.renderEmpty(payoutsCont, 'No payouts recorded yet', 'When matured balances are disbursed to your bank account, transfer records and UTR numbers will appear here.');
+          } else {
+            payoutsCont.innerHTML = `
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Transfer ID</th>
+                      <th>Amount</th>
+                      <th>Method</th>
+                      <th>Bank UTR / Reference</th>
+                      <th>Status</th>
+                      <th>Date</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${payouts.map(p => {
+                      const badgeClass = p.status === 'paid' ? 'badge-delivered' : (p.status === 'processing' ? 'badge-pending' : 'badge-cancelled');
+                      return `
+                        <tr>
+                          <td><strong>#${p.id.slice(-6).toUpperCase()}</strong></td>
+                          <td style="font-weight:700; color:var(--dark-green);">${AgriUI.formatINR(p.amountRupees)}</td>
+                          <td>${p.method ? p.method.replace('_', ' ') : 'bank transfer'}</td>
+                          <td><code style="font-size:0.85rem;">${p.utr ? AgriUI.escapeHtml(p.utr) : '—'}</code></td>
+                          <td><span class="badge ${badgeClass}">${p.status.toUpperCase()}</span></td>
+                          <td style="font-size:0.85rem; color:var(--muted);">${new Date(p.createdAt).toLocaleDateString()}</td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `;
+          }
+
+          // Render Ledger Journal Table
+          document.getElementById('ledger-count-label').textContent = `${recentEntries.length} lines`;
+          if (!recentEntries.length) {
+            AgriUI.renderEmpty(ledgerCont, 'No ledger entries yet', 'Delivered orders and captured sales will generate verified journal lines here.');
+          } else {
+            ledgerCont.innerHTML = `
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Entry Type</th>
+                      <th>Order #</th>
+                      <th>Amount</th>
+                      <th>Hold / Maturity</th>
+                      <th>Status</th>
+                      <th>Timestamp</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${recentEntries.map(e => {
+                      const isNegative = e.amountPaise < 0;
+                      const signColor = isNegative ? 'color:var(--danger);' : 'color:var(--success);';
+                      const badgeClass = e.status === 'paid_out' ? 'badge-delivered' : (e.status === 'payable' ? 'badge-confirmed' : 'badge-pending');
+                      const typeBadge = e.type === 'sale' ? 'badge-confirmed' : (e.type === 'adjustment' ? 'badge-cancelled' : 'badge-pending');
+                      return `
+                        <tr>
+                          <td><span class="badge ${typeBadge}">${e.type.toUpperCase()}</span></td>
+                          <td>${e.orderId ? `<strong>#${e.orderId.slice(-6).toUpperCase()}</strong>` : '—'}</td>
+                          <td style="font-weight:700; ${signColor}">${isNegative ? '-' : '+'}${AgriUI.formatINR(Math.abs(e.amountRupees))}</td>
+                          <td style="font-size:0.85rem; color:var(--muted);">${e.availableAt ? new Date(e.availableAt).toLocaleDateString() : 'N/A'}</td>
+                          <td><span class="badge ${badgeClass}">${e.status.replace('_', ' ').toUpperCase()}</span></td>
+                          <td style="font-size:0.85rem; color:var(--muted);">${new Date(e.createdAt).toLocaleString()}</td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `;
+          }
+
+        } catch (err) {
+          errBox.style.display = 'block';
+          AgriUI.renderError(errBox, err.message || 'Failed to load earnings ledger.', loadEarnings);
+          payoutsCont.innerHTML = '';
+          ledgerCont.innerHTML = '';
+        }
+      }
+
+      loadEarnings();
+    });
+  </script>
+</body>
+</html>

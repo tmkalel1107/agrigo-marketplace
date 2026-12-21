@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">AgriGo</string>
+    <string name="title_activity_main">AgriGo</string>
+    <string name="package_name">com.agrigo.app</string>
+    <string name="custom_url_scheme">com.agrigo.app</string>
+</resources>

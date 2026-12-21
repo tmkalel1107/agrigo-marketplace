@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Registration | AgriGo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../index.css">
+  <link rel="stylesheet" href="../farmer/farmer-registration.css">
+</head>
+<body>
+
+  <div class="split-layout">
+    <!-- LEFT PANEL -->
+    <div class="split-media">
+      <img src="https://images.unsplash.com/photo-1610348725531-843dff563e2c?auto=format&fit=crop&w=1200&q=80" alt="Fresh market produce">
+      <div class="media-overlay">
+        <a href="../index.html" class="back-link">&larr; Back to AgriGo</a>
+        <div class="overlay-content">
+          <h2>Start Buying Direct</h2>
+          <p>Get fresh produce delivered directly from local farmers with full traceability.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL FORM -->
+    <div class="split-form-container">
+      <div class="form-wrapper">
+        <div class="form-header">
+          <h2>Create Customer Account</h2>
+          <p>Access farm-fresh food straight from the source.</p>
+        </div>
+
+        <form id="customerForm" novalidate>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="firstName">First Name *</label>
+              <input type="text" id="firstName" placeholder="e.g. Priya">
+              <span class="error-msg" id="err-firstName"></span>
+            </div>
+            <div class="form-group">
+              <label for="lastName">Last Name *</label>
+              <input type="text" id="lastName" placeholder="e.g. Sharma">
+              <span class="error-msg" id="err-lastName"></span>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="mobile">Mobile Number *</label>
+              <input type="tel" id="mobile" placeholder="10-digit mobile number">
+              <span class="error-msg" id="err-mobile"></span>
+            </div>
+            <div class="form-group">
+              <label for="email">Email Address *</label>
+              <input type="email" id="email" placeholder="priya@gmail.com">
+              <span class="error-msg" id="err-email"></span>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="password">Password *</label>
+              <input type="password" id="password" placeholder="Min. 8 characters">
+              <span class="error-msg" id="err-password"></span>
+            </div>
+            <div class="form-group">
+              <label for="confirmPassword">Confirm Password *</label>
+              <input type="password" id="confirmPassword" placeholder="Re-enter password">
+              <span class="error-msg" id="err-confirmPassword"></span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="location">Delivery City / Location *</label>
+            <input type="text" id="location" placeholder="e.g. Kolhapur, Maharashtra">
+            <span class="error-msg" id="err-location"></span>
+          </div>
+
+          <div class="form-group">
+            <label>Interested Categories (Select all that apply)</label>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-top:8px;">
+              <label><input type="checkbox" name="interest" value="Vegetables"> Fresh Vegetables</label>
+              <label><input type="checkbox" name="interest" value="Fruits"> Fresh Fruits</label>
+              <label><input type="checkbox" name="interest" value="Grains"> Grains & Rice</label>
+              <label><input type="checkbox" name="interest" value="Pulses"> Pulses & Oilseeds</label>
+            </div>
+          </div>
+
+          <div class="form-group checkbox-group">
+            <input type="checkbox" id="terms">
+            <label for="terms">I agree to the <a href="#">Terms & Conditions</a>.</label>
+            <span class="error-msg" id="err-terms"></span>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg btn-block">Create Customer Account &rarr;</button>
+        </form>
+
+        <div id="successCard" class="success-card hidden">
+          <div class="s-icon">&#127818;</div>
+          <h3>Welcome to AgriGo!</h3>
+          <p>Your Customer Account has been registered. Explore farm fresh listings now.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/api.js"></script>
+  <script src="customer-registration.js"></script>
+</body>
+</html>

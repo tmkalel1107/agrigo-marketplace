@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bulk Requirements Oversight | AgriGo Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/index.css">
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <style>
+    .filter-tab {
+      padding: 8px 16px;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .filter-tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    .req-card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-layout">
+    <aside id="app-sidebar"></aside>
+
+    <div class="app-main">
+      <header id="app-topbar"></header>
+
+      <main class="app-content">
+        <!-- Header -->
+        <div style="margin-bottom:24px;">
+          <h1 style="font-size:1.8rem; margin:0 0 6px;">Institutional Bulk Requirements</h1>
+          <p style="color:var(--text-secondary); margin:0; font-size:0.95rem;">
+            Platform-wide oversight of enterprise procurement contracts, multi-farmer matching status, and supply fulfillment.
+          </p>
+        </div>
+
+        <!-- Metrics Strip -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:18px; margin-bottom:24px;">
+          <div class="stat-card">
+            <div class="stat-icon">📋</div>
+            <div class="stat-content">
+              <span class="stat-label">Total Requirements</span>
+              <span class="stat-value" id="metric-total">0</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">⚡</div>
+            <div class="stat-content">
+              <span class="stat-label">Open Matches</span>
+              <span class="stat-value" id="metric-open">0</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">🤝</div>
+            <div class="stat-content">
+              <span class="stat-label">Confirmed Plans</span>
+              <span class="stat-value" id="metric-confirmed">0</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">⚖️</div>
+            <div class="stat-content">
+              <span class="stat-label">Total Demand (T)</span>
+              <span class="stat-value" id="metric-volume">0 T</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filters & Search -->
+        <div class="card" style="margin-bottom:20px; padding:12px 20px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div style="display:flex; gap:8px;" id="tabs-container">
+              <button type="button" class="filter-tab active" data-filter="all">All</button>
+              <button type="button" class="filter-tab" data-filter="open">Open</button>
+              <button type="button" class="filter-tab" data-filter="confirmed">Confirmed</button>
+              <button type="button" class="filter-tab" data-filter="fulfilled">Fulfilled</button>
+              <button type="button" class="filter-tab" data-filter="cancelled">Cancelled</button>
+            </div>
+            <div style="min-width:260px;">
+              <input type="text" id="search-input" class="form-input" style="padding:6px 12px; font-size:0.9rem;" placeholder="🔍 Search crop or destination...">
+            </div>
+          </div>
+        </div>
+
+        <div id="req-error-container" style="display:none; margin-bottom:20px;"></div>
+
+        <!-- Requirements List -->
+        <div id="requirements-container"></div>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/shell.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      AgriShell.mount({ role: 'admin', active: 'requirements', title: 'Bulk Requirements' });
+
+      const container = document.getElementById('requirements-container');
+      const errBox = document.getElementById('req-error-container');
+      const searchInput = document.getElementById('search-input');
+      const tabs = document.querySelectorAll('.filter-tab');
+
+      let allReqs = [];
+      let currentFilter = 'all';
+
+      async function loadRequirements() {
+        AgriUI.renderLoading(container, 'Loading enterprise requirements...');
+        errBox.style.display = 'none';
+
+        try {
+          const res = await AgriGo.api.get('/requirements');
+          allReqs = res.requirements || [];
+
+          updateMetrics(allReqs);
+          renderList();
+        } catch (err) {
+          errBox.style.display = 'block';
+          AgriUI.renderError(errBox, err.message || 'Failed to fetch requirements.');
+          container.innerHTML = '';
+        }
+      }
+
+      function updateMetrics(list) {
+        const openCount = list.filter(r => r.status === 'open').length;
+        const confCount = list.filter(r => r.status === 'confirmed').length;
+        const totalKg = list.reduce((sum, r) => sum + (Number(r.quantityKg) || 0), 0);
+
+        document.getElementById('metric-total').textContent = list.length;
+        document.getElementById('metric-open').textContent = openCount;
+        document.getElementById('metric-confirmed').textContent = confCount;
+        document.getElementById('metric-volume').textContent = `${(totalKg / 1000).toFixed(1)} T`;
+      }
+
+      function filterRequirements() {
+        const query = searchInput.value.toLowerCase().trim();
+
+        return allReqs.filter(r => {
+          if (currentFilter !== 'all' && r.status !== currentFilter) return false;
+
+          if (query) {
+            const crop = (r.productName || '').toLowerCase();
+            const loc = (r.deliveryLocation || '').toLowerCase();
+            const id = (r.id || '').toLowerCase();
+            return crop.includes(query) || loc.includes(query) || id.includes(query);
+          }
+          return true;
+        });
+      }
+
+      function renderList() {
+        const filtered = filterRequirements();
+
+        if (!filtered.length) {
+          AgriUI.renderEmpty(container, 'No requirements found', 'No institutional requirements match the selected criteria.');
+          return;
+        }
+
+        container.innerHTML = filtered.map(r => {
+          const e = AgriUI.escapeHtml;
+          const tonnes = ((Number(r.quantityKg) || 0) / 1000).toFixed(1);
+
+          return `
+            <div class="req-card">
+              <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:12px; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+                <div>
+                  <h3 style="font-size:1.15rem; margin:0 0 2px; color:var(--text-primary);">🌾 ${e(r.productName)}</h3>
+                  <span style="font-size:0.85rem; color:var(--text-muted);">Posted on ${AgriUI.formatDate(r.createdAt)}</span>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center;">
+                  <span class="badge badge-primary">Min Grade ${e(r.minGrade || 'B')}</span>
+                  ${AgriUI.statusBadge(r.status)}
+                </div>
+              </div>
+
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:14px; margin-bottom:14px;">
+                <div>
+                  <span style="font-size:0.75rem; text-transform:uppercase; color:var(--text-muted); display:block;">Requested Volume</span>
+                  <strong style="font-size:1.05rem; color:var(--primary);">${Number(r.quantityKg || 0).toLocaleString()} kg (${tonnes} T)</strong>
+                </div>
+                <div>
+                  <span style="font-size:0.75rem; text-transform:uppercase; color:var(--text-muted); display:block;">Needed By</span>
+                  <strong>📅 ${e(r.neededBy || 'ASAP')}</strong>
+                </div>
+                <div>
+                  <span style="font-size:0.75rem; text-transform:uppercase; color:var(--text-muted); display:block;">Price Cap</span>
+                  <strong>${r.maxPricePerKg ? `₹${Number(r.maxPricePerKg)}/kg` : 'No Cap'}</strong>
+                </div>
+                <div>
+                  <span style="font-size:0.75rem; text-transform:uppercase; color:var(--text-muted); display:block;">Delivery Destination</span>
+                  <span style="font-size:0.85rem; color:var(--text-secondary);">📍 ${e(r.deliveryLocation)}</span>
+                </div>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--border); padding-top:12px; flex-wrap:wrap; gap:10px;">
+                <div style="font-size:0.85rem; color:var(--text-muted);">
+                  ID: <code style="font-size:0.8rem;">${e(r.id)}</code>
+                </div>
+                <a href="/company/requirement-details.html?id=${encodeURIComponent(r.id)}" class="btn btn-outline btn-sm" style="font-weight:600;">
+                  🔍 Inspect Multi-Farmer Plan →
+                </a>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          tabs.forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+          currentFilter = tab.getAttribute('data-filter');
+          renderList();
+        });
+      });
+
+      searchInput.addEventListener('input', () => {
+        renderList();
+      });
+
+      await loadRequirements();
+    });
+  </script>
+</body>
+</html>

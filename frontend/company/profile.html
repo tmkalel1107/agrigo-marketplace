@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Company Profile | AgriGo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/index.css">
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <style>
+    .profile-layout {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 880px) {
+      .profile-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+    .company-avatar-box {
+      width: 80px;
+      height: 80px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, #214625 0%, #315C32 100%);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.2rem;
+      margin: 0 auto 16px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-layout">
+    <aside id="app-sidebar"></aside>
+
+    <div class="app-main">
+      <header id="app-topbar"></header>
+
+      <main class="app-content">
+        <!-- Header -->
+        <div style="margin-bottom:24px;">
+          <h1 style="font-size:1.8rem; margin:0 0 6px;">Enterprise Procurement Profile</h1>
+          <p style="color:var(--text-secondary); margin:0; font-size:0.95rem;">Manage your enterprise GST credentials, warehouse fulfillment addresses, and commodity procurement volume targets.</p>
+        </div>
+
+        <div id="profile-alert-container" style="display:none; margin-bottom:20px;"></div>
+
+        <div class="profile-layout">
+          <!-- Left: Overview Card -->
+          <div class="card" style="padding:24px; text-align:center;">
+            <div class="company-avatar-box">🏢</div>
+            <h2 id="view-company-name" style="font-size:1.35rem; margin:0 0 6px;">Loading...</h2>
+            <div id="gst-status-badge" style="margin-bottom:16px;">
+              <span class="badge badge-pending">GST Verification Pending</span>
+            </div>
+
+            <div style="text-align:left; border-top:1px solid var(--border); padding-top:16px; margin-top:16px; font-size:0.9rem; display:flex; flex-direction:column; gap:10px;">
+              <div>
+                <span style="color:var(--text-muted); font-size:0.8rem; display:block;">GSTIN</span>
+                <code id="view-gst" style="font-size:0.95rem; font-weight:700; color:var(--text-primary);">-</code>
+              </div>
+              <div>
+                <span style="color:var(--text-muted); font-size:0.8rem; display:block;">Contact Person</span>
+                <strong id="view-contact">-</strong>
+              </div>
+              <div>
+                <span style="color:var(--text-muted); font-size:0.8rem; display:block;">Official Email</span>
+                <strong id="view-email">-</strong>
+              </div>
+              <div>
+                <span style="color:var(--text-muted); font-size:0.8rem; display:block;">Business Type</span>
+                <strong id="view-type">Bulk Agri Buyer</strong>
+              </div>
+              <div>
+                <span style="color:var(--text-muted); font-size:0.8rem; display:block;">Registered Warehouse Location</span>
+                <strong id="view-address">-</strong>
+              </div>
+              <div>
+                <span style="color:var(--text-muted); font-size:0.8rem; display:block;">GPS Coordinates</span>
+                <span id="view-gps" style="font-size:0.85rem; color:var(--text-secondary);">-</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Edit Form -->
+          <div class="card">
+            <div class="card-header">
+              <h3 style="font-size:1.2rem; margin:0;">Edit Enterprise Profile</h3>
+            </div>
+            <div style="padding:24px;">
+              <form id="profile-form">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
+                  <div class="form-group">
+                    <label style="display:block; font-weight:600; font-size:0.9rem; margin-bottom:6px;">Contact First Name *</label>
+                    <input type="text" id="input-first-name" class="form-input" required>
+                  </div>
+                  <div class="form-group">
+                    <label style="display:block; font-weight:600; font-size:0.9rem; margin-bottom:6px;">Contact Last Name</label>
+                    <input type="text" id="input-last-name" class="form-input">
+                  </div>
+                </div>
+
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
+                  <div class="form-group">
+                    <label style="display:block; font-weight:600; font-size:0.9rem; margin-bottom:6px;">Official Email (Read-only)</label>
+                    <input type="email" id="input-email" class="form-input" disabled style="background:var(--bg-surface);">
+                  </div>
+                  <div class="form-group">
+                    <label style="display:block; font-weight:600; font-size:0.9rem; margin-bottom:6px;">Contact Mobile (10 digits) *</label>
+                    <input type="tel" id="input-mobile" class="form-input" required pattern="[0-9]{10}">
+                  </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom:16px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                    <label style="font-weight:600; font-size:0.9rem; margin:0;">Warehouse / Factory Destination Address *</label>
+                    <button type="button" id="btn-gps-detect" class="btn btn-text btn-sm" style="padding:0; font-size:0.8rem; color:var(--primary);">
+                      🛰️ Detect Current GPS
+                    </button>
+                  </div>
+                  <input type="text" id="input-location" class="form-input" placeholder="e.g. Plot 42, MIDC, Pune, Maharashtra" required>
+                  <span style="font-size:0.75rem; color:var(--text-muted); display:block; margin-top:4px;">Include city name for optimal Haversine multi-farmer routing.</span>
+                </div>
+
+                <div style="display:flex; justify-content:flex-end; margin-top:24px;">
+                  <button type="submit" class="btn btn-primary" id="btn-save" style="padding:10px 24px; font-weight:700;">
+                    Save Profile Changes
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/shell.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      AgriShell.mount({ role: 'company', active: 'profile', title: 'Company Profile' });
+
+      const alertBox = document.getElementById('profile-alert-container');
+      const form = document.getElementById('profile-form');
+      const btnSave = document.getElementById('btn-save');
+      const btnGps = document.getElementById('btn-gps-detect');
+      let profileCoordinates = AgriUI.getSavedLocation ? AgriUI.getSavedLocation() : null;
+
+      async function loadProfile() {
+        alertBox.style.display = 'none';
+        try {
+          const res = await AgriGo.api.get('/auth/me');
+          const u = res.user;
+          const p = res.profile || {};
+
+          document.getElementById('view-company-name').textContent = p.companyName || `${u.firstName || ''} Enterprise`;
+          document.getElementById('view-gst').textContent = p.gstNumber || 'UNREGISTERED';
+          document.getElementById('view-contact').textContent = `${u.firstName || ''} ${u.lastName || ''}`.trim();
+          document.getElementById('view-email').textContent = u.email;
+          document.getElementById('view-type').textContent = p.businessType ? p.businessType.toUpperCase() : 'AGRI BUYER';
+          document.getElementById('view-address').textContent = p.address || p.location || 'Pune, Maharashtra';
+
+          const gstBadge = document.getElementById('gst-status-badge');
+          if (p.gstVerified) {
+            gstBadge.innerHTML = '<span class="badge badge-confirmed">✓ Verified GSTIN</span>';
+          } else {
+            gstBadge.innerHTML = '<span class="badge badge-pending">⏳ GST Verification Pending</span>';
+          }
+
+          if (p.latitude && p.longitude) {
+            profileCoordinates = { lat: Number(p.latitude), lng: Number(p.longitude) };
+            document.getElementById('view-gps').textContent = `Lat: ${p.latitude.toFixed(4)}, Lng: ${p.longitude.toFixed(4)}`;
+          } else {
+            document.getElementById('view-gps').textContent = 'Mapped via Geocoding';
+          }
+
+          // Form fields
+          document.getElementById('input-first-name').value = u.firstName || '';
+          document.getElementById('input-last-name').value = u.lastName || '';
+          document.getElementById('input-email').value = u.email || '';
+          document.getElementById('input-mobile').value = u.mobile || '';
+          document.getElementById('input-location').value = p.address || p.location || '';
+
+        } catch (err) {
+          alertBox.style.display = 'block';
+          AgriUI.renderError(alertBox, err.message || 'Failed to load enterprise profile.');
+        }
+      }
+
+      btnGps.addEventListener('click', () => {
+        btnGps.textContent = '🛰️ Detecting...';
+        AgriUI.requestCurrentLocation({
+          onSuccess: (location) => {
+            profileCoordinates = location;
+            btnGps.textContent = '🛰️ Detect Current GPS';
+            document.getElementById('input-location').value = `${location.lat.toFixed(5)}, ${location.lng.toFixed(5)}`;
+            AgriUI.toast('Real GPS coordinates captured.', 'success');
+          },
+          onError: (message) => {
+            btnGps.textContent = '🛰️ Detect Current GPS';
+            AgriUI.toast(message, 'warning');
+          },
+        });
+      });
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        btnSave.disabled = true;
+        btnSave.textContent = 'Saving Changes...';
+
+        const firstName = document.getElementById('input-first-name').value.trim();
+        const lastName = document.getElementById('input-last-name').value.trim();
+        const mobile = document.getElementById('input-mobile').value.trim();
+        const location = document.getElementById('input-location').value.trim();
+
+        try {
+          const res = await AgriGo.api.put('/auth/profile', {
+            firstName,
+            lastName,
+            mobile,
+            location,
+            latitude: profileCoordinates ? profileCoordinates.lat : undefined,
+            longitude: profileCoordinates ? profileCoordinates.lng : undefined,
+          });
+
+          if (res.user) {
+            localStorage.setItem('agrigo_user', JSON.stringify(res.user));
+          }
+
+          AgriUI.toast('Enterprise profile updated successfully!', 'success');
+          await loadProfile();
+        } catch (err) {
+          AgriUI.toast(err.message || 'Failed to update profile.', 'error');
+        } finally {
+          btnSave.disabled = false;
+          btnSave.textContent = 'Save Profile Changes';
+        }
+      });
+
+      await loadProfile();
+    });
+  </script>
+</body>
+</html>

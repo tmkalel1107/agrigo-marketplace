@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Farm Profile | AgriGo Farmer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/index.css">
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+
+  <div class="app-layout">
+    <aside id="app-sidebar"></aside>
+
+    <div class="app-main">
+      <header id="app-topbar"></header>
+
+      <main class="app-content">
+        <div style="max-width:860px; margin:0 auto;">
+          <div style="margin-bottom:24px;">
+            <h2 style="font-size:1.8rem; margin-bottom:4px;">Farm & Producer Profile</h2>
+            <p style="color:var(--muted); font-size:0.95rem;">Review your registered agricultural details, verified credentials, and default pickup location.</p>
+          </div>
+
+          <div id="error-container" style="display:none; margin-bottom:20px;"></div>
+
+          <!-- Profile Details Card -->
+          <div class="card" style="padding:32px; margin-bottom:24px;">
+            <div style="display:flex; align-items:center; gap:20px; padding-bottom:24px; border-bottom:1px solid var(--border); margin-bottom:24px;">
+              <div style="width:72px; height:72px; border-radius:var(--radius-full); background:var(--primary); color:white; font-size:1.8rem; font-weight:700; display:flex; align-items:center; justify-content:center;" id="profile-avatar">
+                RP
+              </div>
+              <div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <h3 style="font-size:1.4rem;" id="profile-fullname">Farmer</h3>
+                  <span class="badge badge-confirmed" id="profile-verified-badge">✓ Verified Producer</span>
+                </div>
+                <p style="color:var(--muted); font-size:0.9rem;" id="profile-role-label">Registered Farmer Member • AgriGo Direct</p>
+              </div>
+            </div>
+
+            <!-- Profile Info Grid -->
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+              <div>
+                <label class="form-label" style="margin-bottom:4px;">Email Address</label>
+                <div style="font-weight:600; color:var(--text); font-size:1rem;" id="profile-email">...</div>
+              </div>
+
+              <div>
+                <label class="form-label" style="margin-bottom:4px;">Mobile Number</label>
+                <div style="font-weight:600; color:var(--text); font-size:1rem;" id="profile-mobile">...</div>
+              </div>
+
+              <div>
+                <label class="form-label" style="margin-bottom:4px;">Registered Farm Location</label>
+                <div style="font-weight:600; color:var(--text); font-size:1rem;" id="profile-location">...</div>
+              </div>
+
+              <div>
+                <label class="form-label" style="margin-bottom:4px;">Main Cultivated Commodity</label>
+                <div style="font-weight:600; color:var(--text); font-size:1rem;" id="profile-crop">...</div>
+              </div>
+
+              <div>
+                <label class="form-label" style="margin-bottom:4px;">GPS Coordinates</label>
+                <div style="font-weight:600; color:var(--muted); font-size:0.9rem;" id="profile-coords">Latitude / Longitude</div>
+              </div>
+
+              <div>
+                <label class="form-label" style="margin-bottom:4px;">Aggregate Trust Rating</label>
+                <div style="font-weight:600; color:var(--dark-green); font-size:1rem;" id="profile-rating">★ 4.8 / 5.0</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Action Links -->
+          <div style="display:flex; gap:12px; justify-content:flex-end;">
+            <a href="/farmer/products.html" class="btn btn-outline">Manage Listings</a>
+            <a href="/farmer/add-product.html" class="btn btn-primary">➕ Add New Crop</a>
+          </div>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/shell.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      AgriShell.mount({ role: 'farmer', active: 'profile', title: 'Farm Profile' });
+
+      const errBox = document.getElementById('error-container');
+
+      try {
+        const res = await AgriGo.api.get('/auth/me');
+        const user = res.user;
+        const profile = res.profile || {};
+
+        const initials = ((user.firstName ? user.firstName[0] : 'F') + (user.lastName ? user.lastName[0] : '')).toUpperCase();
+        document.getElementById('profile-avatar').textContent = initials;
+        document.getElementById('profile-fullname').textContent = `${user.firstName || ''} ${user.lastName || ''}`.trim();
+        document.getElementById('profile-email').textContent = user.email;
+        document.getElementById('profile-mobile').textContent = `+91 ${user.mobile}`;
+        document.getElementById('profile-location').textContent = profile.location || 'Maharashtra, India';
+        document.getElementById('profile-crop').textContent = profile.mainCrop || 'Grains & Pulses';
+        
+        if (profile.latitude && profile.longitude) {
+          document.getElementById('profile-coords').textContent = `Lat: ${profile.latitude.toFixed(4)}, Lng: ${profile.longitude.toFixed(4)}`;
+        } else {
+          document.getElementById('profile-coords').textContent = 'Location mapped via geocoding';
+        }
+
+        const ratingVal = profile.avgRating ? Number(profile.avgRating).toFixed(1) : '5.0';
+        document.getElementById('profile-rating').textContent = `★ ${ratingVal} (${profile.ratingCount || 0} reviews)`;
+
+        const verifiedBadge = document.getElementById('profile-verified-badge');
+        if (profile.verified) {
+          verifiedBadge.textContent = '✓ Verified Producer';
+          verifiedBadge.className = 'badge badge-confirmed';
+        } else {
+          verifiedBadge.textContent = 'Verification Pending';
+          verifiedBadge.className = 'badge badge-pending';
+        }
+
+      } catch (err) {
+        errBox.style.display = 'block';
+        AgriUI.renderError(errBox, err.message || 'Failed to load profile details.');
+      }
+    });
+  </script>
+</body>
+</html>

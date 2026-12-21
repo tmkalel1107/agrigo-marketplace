@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Order Requests & Fulfillment | AgriGo Farmer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/index.css">
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+
+  <div class="app-layout">
+    <aside id="app-sidebar"></aside>
+
+    <div class="app-main">
+      <header id="app-topbar"></header>
+
+      <main class="app-content">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; flex-wrap:wrap; gap:16px;">
+          <div>
+            <h2 style="font-size:1.8rem; margin-bottom:4px;">Incoming Produce Requests</h2>
+            <p style="color:var(--muted); font-size:0.95rem;">Review buyer orders, accept requested produce allocations, and mark bags ready for 3PL logistics dispatch.</p>
+          </div>
+        </div>
+
+        <div id="error-container" style="display:none; margin-bottom:20px;"></div>
+
+        <!-- Order Filter Tabs -->
+        <div class="card" style="padding:16px; margin-bottom:24px;">
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm filter-tab active" data-status="all">All Requests</button>
+            <button type="button" class="btn btn-outline btn-sm filter-tab" data-status="pending">⏳ Action Needed (Pending)</button>
+            <button type="button" class="btn btn-outline btn-sm filter-tab" data-status="accepted">✓ Accepted / Preparing</button>
+            <button type="button" class="btn btn-outline btn-sm filter-tab" data-status="ready">📦 Ready for Pickup</button>
+            <button type="button" class="btn btn-outline btn-sm filter-tab" data-status="delivered">🚚 Delivered / Completed</button>
+          </div>
+        </div>
+
+        <!-- Orders Table Card -->
+        <div class="card">
+          <div class="card-header">
+            <h3 style="font-size:1.2rem;">Order Allocations</h3>
+            <span id="orders-count-label" style="color:var(--muted); font-size:0.88rem;"></span>
+          </div>
+
+          <div id="orders-list-container"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/shell.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      AgriShell.mount({ role: 'farmer', active: 'orders', title: 'Order Requests' });
+
+      const ordersCont = document.getElementById('orders-list-container');
+      const errBox = document.getElementById('error-container');
+      const countLabel = document.getElementById('orders-count-label');
+      let activeFilter = 'all';
+      let rawOrders = [];
+
+      async function loadOrders() {
+        AgriUI.renderLoading(ordersCont, 'Loading incoming order requests...');
+        errBox.style.display = 'none';
+
+        try {
+          const res = await AgriGo.api.get('/orders');
+          rawOrders = res.orders || [];
+
+          renderFilteredOrders();
+        } catch (err) {
+          errBox.style.display = 'block';
+          AgriUI.renderError(errBox, err.message || 'Failed to fetch incoming orders.', loadOrders);
+          ordersCont.innerHTML = '';
+        }
+      }
+
+      function renderFilteredOrders() {
+        // Flatten orders to line items belonging to this farmer
+        const items = [];
+        rawOrders.forEach(o => {
+          (o.items || []).forEach(it => {
+            items.push({
+              orderId: o._id ? o._id.toString() : o.id,
+              orderType: o.orderType || 'individual',
+              deliveryAddress: o.deliveryAddress,
+              createdAt: o.createdAt,
+              orderStatus: o.status,
+              paymentStatus: o.paymentStatus,
+              itemId: it._id ? it._id.toString() : it.id,
+              productName: it.productName || 'Crop',
+              quantityKg: it.quantityKg,
+              pricePerKg: it.pricePerKg,
+              lineTotal: it.lineTotal,
+              farmerStatus: it.farmerStatus || 'pending',
+            });
+          });
+        });
+
+        const filtered = activeFilter === 'all' 
+          ? items 
+          : items.filter(i => i.farmerStatus === activeFilter);
+
+        countLabel.textContent = `${filtered.length} order line items`;
+
+        if (!filtered.length) {
+          AgriUI.renderEmpty(
+            ordersCont,
+            'No order requests in this category',
+            'When buyers or enterprise matching plans request your crops, they will be listed here.'
+          );
+          return;
+        }
+
+        ordersCont.innerHTML = `
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Order #</th>
+                  <th>Crop Requested</th>
+                  <th>Quantity</th>
+                  <th>Line Total</th>
+                  <th>Delivery Destination</th>
+                  <th>Order Date</th>
+                  <th>My Item Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered.map(i => `
+                  <tr>
+                    <td>
+                      <strong>#${i.orderId.slice(-6).toUpperCase()}</strong>
+                      <div style="font-size:0.75rem; color:var(--muted);">${i.orderType === 'bulk' ? '⚡ Bulk Enterprise' : '🛒 Retail Direct'}</div>
+                    </td>
+                    <td><strong>${AgriUI.escapeHtml(i.productName)}</strong></td>
+                    <td>${AgriUI.formatQty(i.quantityKg)}</td>
+                    <td style="color:var(--dark-green); font-weight:700;">${AgriUI.formatINR(i.lineTotal)}</td>
+                    <td style="font-size:0.85rem; max-width:180px;">${AgriUI.escapeHtml(i.deliveryAddress || 'Standard delivery')}</td>
+                    <td>${AgriUI.formatDate(i.createdAt)}</td>
+                    <td>${AgriUI.statusBadge(i.farmerStatus)}</td>
+                    <td>
+                      ${renderItemActions(i)}
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+
+        // Attach action handlers
+        ordersCont.querySelectorAll('.btn-respond').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const orderId = btn.dataset.orderId;
+            const itemId = btn.dataset.itemId;
+            const status = btn.dataset.status;
+
+            const confirmMsg = status === 'rejected' 
+              ? 'Are you sure you want to reject this request? Reserved stock will be restored to your inventory.' 
+              : `Change status of this order item to "${status}"?`;
+
+            if (confirm(confirmMsg)) {
+              try {
+                await AgriGo.api.patch(`/orders/${orderId}/items/${itemId}`, { status });
+                AgriUI.toast(`Order item marked as "${status}"`, 'success');
+                loadOrders();
+              } catch (err) {
+                AgriUI.toast(err.message, 'error');
+              }
+            }
+          });
+        });
+      }
+
+      function renderItemActions(i) {
+        if (i.orderStatus === 'awaiting_payment') {
+          return `<span style="font-size:0.8rem; color:var(--muted);">⏳ Awaiting Payment</span>`;
+        }
+        if (i.farmerStatus === 'pending') {
+          return `
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-primary btn-sm btn-respond" data-order-id="${i.orderId}" data-item-id="${i.itemId}" data-status="accepted" style="padding:4px 10px; font-size:0.78rem;">
+                ✓ Accept
+              </button>
+              <button type="button" class="btn btn-outline btn-sm btn-respond" data-order-id="${i.orderId}" data-item-id="${i.itemId}" data-status="rejected" style="padding:4px 8px; font-size:0.78rem; color:var(--danger); border-color:#ffcdd2;">
+                ✕ Reject
+              </button>
+            </div>
+          `;
+        } else if (i.farmerStatus === 'accepted') {
+          return `
+            <button type="button" class="btn btn-secondary btn-sm btn-respond" data-order-id="${i.orderId}" data-item-id="${i.itemId}" data-status="ready" style="padding:5px 12px; font-size:0.8rem; font-weight:700; background:var(--light-green); color:var(--dark-green);">
+              📦 Mark Ready for Pickup
+            </button>
+          `;
+        } else if (i.farmerStatus === 'ready') {
+          return `<span style="font-size:0.8rem; color:var(--muted);">Awaiting Logistics Dispatch</span>`;
+        } else if (i.farmerStatus === 'delivered') {
+          return `<span style="font-size:0.8rem; color:var(--success); font-weight:600;">✓ Completed & Paid</span>`;
+        } else {
+          return `<span style="font-size:0.8rem; color:var(--muted);">${i.farmerStatus}</span>`;
+        }
+      }
+
+      // Filter tabs event listeners
+      document.querySelectorAll('.filter-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('.filter-tab').forEach(t => {
+            t.classList.remove('active');
+            t.style.background = '';
+            t.style.color = '';
+          });
+          tab.classList.add('active');
+          tab.style.background = 'var(--primary)';
+          tab.style.color = 'var(--white)';
+          activeFilter = tab.dataset.status;
+          renderFilteredOrders();
+        });
+      });
+
+      loadOrders();
+    });
+  </script>
+</body>
+</html>

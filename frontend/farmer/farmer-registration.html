@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Farmer Registration | AgriGo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../index.css">
+  <link rel="stylesheet" href="farmer-registration.css">
+</head>
+<body>
+
+  <div class="split-layout">
+    <!-- LEFT PANEL -->
+    <div class="split-media">
+      <img src="farmer_farm.png" alt="Farmers working in the field">
+      <div class="media-overlay">
+        <a href="../index.html" class="back-link">&larr; Back to AgriGo</a>
+        <div class="overlay-content">
+          <h2>Your farm has a bigger market.</h2>
+          <p>Connect directly with consumers and institutional buyers through AgriGo's direct marketplace.</p>
+          <div class="badge-list">
+            <span>&#10003; Direct Buyers</span>
+            <span>&#10003; Zero Middlemen Commission</span>
+            <span>&#10003; Fast Local Logistics</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL FORM -->
+    <div class="split-form-container">
+      <div class="form-wrapper">
+        <div class="form-header">
+          <h2>Create your Farmer Account</h2>
+          <p>Start selling your agricultural produce directly.</p>
+        </div>
+
+        <form id="farmerForm" novalidate>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="firstName">First Name *</label>
+              <input type="text" id="firstName" placeholder="e.g. Ramesh">
+              <span class="error-msg" id="err-firstName"></span>
+            </div>
+            <div class="form-group">
+              <label for="lastName">Last Name *</label>
+              <input type="text" id="lastName" placeholder="e.g. Patil">
+              <span class="error-msg" id="err-lastName"></span>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="mobile">Mobile Number *</label>
+              <input type="tel" id="mobile" placeholder="10-digit mobile number">
+              <span class="error-msg" id="err-mobile"></span>
+            </div>
+            <div class="form-group">
+              <label for="email">Email Address *</label>
+              <input type="email" id="email" placeholder="ramesh@gmail.com">
+              <span class="error-msg" id="err-email"></span>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="password">Password *</label>
+              <input type="password" id="password" placeholder="Min. 8 characters">
+              <span class="error-msg" id="err-password"></span>
+            </div>
+            <div class="form-group">
+              <label for="confirmPassword">Confirm Password *</label>
+              <input type="password" id="confirmPassword" placeholder="Re-enter password">
+              <span class="error-msg" id="err-confirmPassword"></span>
+            </div>
+          </div>
+
+          <hr class="form-divider">
+
+          <div class="form-group">
+            <label for="farmLocation">Farm Location / Village *</label>
+            <input type="text" id="farmLocation" placeholder="e.g. Karveer, Kolhapur, Maharashtra">
+            <span class="error-msg" id="err-farmLocation"></span>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="mainProduce">Main Crop Produce *</label>
+              <input type="text" id="mainProduce" placeholder="e.g. Sugarcane, Tomato, Wheat">
+              <span class="error-msg" id="err-mainProduce"></span>
+            </div>
+            <div class="form-group">
+              <label for="quantity">Available Quantity (in kg) *</label>
+              <input type="number" id="quantity" placeholder="e.g. 1000">
+              <span class="error-msg" id="err-quantity"></span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="price">Expected Price (₹ per kg) *</label>
+            <input type="number" id="price" placeholder="e.g. 25" min="1" step="0.5">
+            <span class="error-msg" id="err-price"></span>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="qualityGrade">Quality / Grade *</label>
+              <select id="qualityGrade">
+                <option value="">Select Grade</option>
+                <option value="Grade A">Grade A (Premium)</option>
+                <option value="Grade B">Grade B (Standard)</option>
+                <option value="Commercial">Commercial Grade</option>
+              </select>
+              <span class="error-msg" id="err-qualityGrade"></span>
+            </div>
+            <div class="form-group">
+              <label for="productType">Product Type *</label>
+              <select id="productType">
+                <option value="">Select Type</option>
+                <option value="Perishable">Perishable (Veg / Fruit)</option>
+                <option value="Non-Perishable">Non-Perishable (Grains / Pulses)</option>
+              </select>
+              <span class="error-msg" id="err-productType"></span>
+            </div>
+          </div>
+
+          <div class="form-group checkbox-group">
+            <input type="checkbox" id="terms">
+            <label for="terms">I agree to the <a href="#">Terms & Conditions</a> and Farmer Agreement.</label>
+            <span class="error-msg" id="err-terms"></span>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg btn-block">Create Farmer Account &rarr;</button>
+        </form>
+
+        <div id="successCard" class="success-card hidden">
+          <div class="s-icon">&#127793;</div>
+          <h3>Welcome to AgriGo!</h3>
+          <p>Your Farmer Account has been created successfully. Redirecting you to your seller dashboard...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/api.js"></script>
+  <script src="farmer-registration.js"></script>
+</body>
+</html>

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ratings & Reviews | AgriGo Farmer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/index.css">
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+
+  <div class="app-layout">
+    <aside id="app-sidebar"></aside>
+
+    <div class="app-main">
+      <header id="app-topbar"></header>
+
+      <main class="app-content">
+        <div style="margin-bottom:24px;">
+          <h2 style="font-size:1.8rem; margin-bottom:4px;">Farmer Trust & Buyer Reviews</h2>
+          <p style="color:var(--muted); font-size:0.95rem;">Review feedback submitted by buyers and enterprise procurers. Higher ratings boost your visibility in matching recommendations.</p>
+        </div>
+
+        <div id="error-container" style="display:none; margin-bottom:20px;"></div>
+
+        <!-- Rating Summary Overview -->
+        <div style="display:grid; grid-template-columns: 1fr 2fr; gap:24px; margin-bottom:28px; align-items:stretch;">
+          
+          <!-- Big Star Card -->
+          <div class="card" style="display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:32px;">
+            <div style="font-size:3.6rem; font-weight:800; color:var(--dark-green); line-height:1;" id="overall-score-display">5.0</div>
+            <div style="color:#d97706; font-size:1.8rem; margin:8px 0 4px;" id="overall-stars-display">★★★★★</div>
+            <div style="color:var(--muted); font-size:0.9rem;" id="total-reviews-display">Based on 0 verified deliveries</div>
+          </div>
+
+          <!-- Criteria Breakdown -->
+          <div class="card" style="padding:28px;">
+            <h3 style="font-size:1.15rem; margin-bottom:18px;">Performance Criteria</h3>
+            
+            <div style="display:flex; flex-direction:column; gap:16px;">
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:0.92rem; margin-bottom:4px;">
+                  <span>🌾 Crop Quality & Grading Accuracy</span>
+                  <strong id="bar-quality-val">5.0 / 5.0</strong>
+                </div>
+                <div style="background:var(--border); height:8px; border-radius:var(--radius-full); overflow:hidden;">
+                  <div style="background:var(--primary); height:100%; width:100%;" id="bar-quality-fill"></div>
+                </div>
+              </div>
+
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:0.92rem; margin-bottom:4px;">
+                  <span>💬 Communication & Responsiveness</span>
+                  <strong id="bar-comm-val">5.0 / 5.0</strong>
+                </div>
+                <div style="background:var(--border); height:8px; border-radius:var(--radius-full); overflow:hidden;">
+                  <div style="background:var(--primary); height:100%; width:100%;" id="bar-comm-fill"></div>
+                </div>
+              </div>
+
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:0.92rem; margin-bottom:4px;">
+                  <span>📦 Dispatch Reliability & Packaging</span>
+                  <strong id="bar-rel-val">5.0 / 5.0</strong>
+                </div>
+                <div style="background:var(--border); height:8px; border-radius:var(--radius-full); overflow:hidden;">
+                  <div style="background:var(--primary); height:100%; width:100%;" id="bar-rel-fill"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Feedback Stream Card -->
+        <div class="card">
+          <div class="card-header">
+            <h3 style="font-size:1.2rem;">Buyer Reviews</h3>
+            <span id="reviews-count-badge" style="color:var(--muted); font-size:0.88rem;"></span>
+          </div>
+
+          <div id="reviews-list-container"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/shell.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      AgriShell.mount({ role: 'farmer', active: 'ratings', title: 'Ratings & Reviews' });
+
+      const listCont = document.getElementById('reviews-list-container');
+      const errBox = document.getElementById('error-container');
+
+      async function loadRatings() {
+        AgriUI.renderLoading(listCont, 'Loading buyer reviews...');
+        errBox.style.display = 'none';
+
+        try {
+          const meRes = await AgriGo.api.get('/auth/me');
+          const farmerId = meRes.user.id;
+
+          const res = await AgriGo.api.get(`/ratings/farmer/${farmerId}`);
+          const avg = Number(res.avgRating || meRes.profile?.avgRating || 5.0);
+          const count = Number(res.ratingCount || meRes.profile?.ratingCount || 0);
+          const reviews = res.ratings || [];
+
+          document.getElementById('overall-score-display').textContent = avg ? avg.toFixed(1) : '5.0';
+          document.getElementById('overall-stars-display').textContent = '★'.repeat(Math.round(avg)) + '☆'.repeat(5 - Math.round(avg));
+          document.getElementById('total-reviews-display').textContent = `Based on ${count} verified delivery review${count === 1 ? '' : 's'}`;
+          document.getElementById('reviews-count-badge').textContent = `${reviews.length} written comments`;
+
+          // Compute criteria averages
+          if (reviews.length) {
+            const avgQ = reviews.reduce((s, r) => s + (r.quality || 5), 0) / reviews.length;
+            const avgC = reviews.reduce((s, r) => s + (r.communication || 5), 0) / reviews.length;
+            const avgR = reviews.reduce((s, r) => s + (r.reliability || 5), 0) / reviews.length;
+
+            document.getElementById('bar-quality-val').textContent = `${avgQ.toFixed(1)} / 5.0`;
+            document.getElementById('bar-quality-fill').style.width = `${(avgQ / 5) * 100}%`;
+
+            document.getElementById('bar-comm-val').textContent = `${avgC.toFixed(1)} / 5.0`;
+            document.getElementById('bar-comm-fill').style.width = `${(avgC / 5) * 100}%`;
+
+            document.getElementById('bar-rel-val').textContent = `${avgR.toFixed(1)} / 5.0`;
+            document.getElementById('bar-rel-fill').style.width = `${(avgR / 5) * 100}%`;
+          }
+
+          if (!reviews.length) {
+            AgriUI.renderEmpty(
+              listCont,
+              'No written reviews yet',
+              'Once buyers receive and inspect your deliveries, their ratings and reviews will appear here.'
+            );
+            return;
+          }
+
+          listCont.innerHTML = `
+            <div style="display:flex; flex-direction:column; gap:16px; padding:8px 0;">
+              ${reviews.map(r => `
+                <div style="padding:16px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--cream);">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <div>
+                      <strong>${AgriUI.escapeHtml(r.buyerFirstName || 'Verified Buyer')}</strong>
+                      <span style="color:var(--muted); font-size:0.8rem; margin-left:8px;">${AgriUI.formatDate(r.createdAt)}</span>
+                    </div>
+                    <div style="color:#d97706; font-size:1.1rem;">
+                      ${'★'.repeat(Math.round(r.overall || 5)) + '☆'.repeat(5 - Math.round(r.overall || 5))}
+                      <strong style="color:var(--dark-green); font-size:0.95rem; margin-left:4px;">${Number(r.overall || 5).toFixed(1)}</strong>
+                    </div>
+                  </div>
+                  
+                  <div style="display:flex; gap:14px; font-size:0.8rem; color:var(--muted); margin-bottom:8px;">
+                    <span>Quality: <strong>${r.quality || 5}/5</strong></span>
+                    <span>Communication: <strong>${r.communication || 5}/5</strong></span>
+                    <span>Reliability: <strong>${r.reliability || 5}/5</strong></span>
+                  </div>
+
+                  <p style="color:var(--text); font-size:0.92rem; margin:0; line-height:1.45;">
+                    ${r.comment ? AgriUI.escapeHtml(r.comment) : '<em style="color:var(--muted);">No written comments provided.</em>'}
+                  </p>
+                </div>
+              `).join('')}
+            </div>
+          `;
+
+        } catch (err) {
+          errBox.style.display = 'block';
+          AgriUI.renderError(errBox, err.message || 'Failed to load rating telemetry.', loadRatings);
+          listCont.innerHTML = '';
+        }
+      }
+
+      loadRatings();
+    });
+  </script>
+</body>
+</html>

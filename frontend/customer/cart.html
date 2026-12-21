@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shopping Cart | AgriGo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/index.css">
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <style>
+    .cart-layout {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 28px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .cart-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+    .cart-item-card {
+      display: flex;
+      gap: 16px;
+      padding: 18px;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      margin-bottom: 14px;
+      align-items: center;
+      transition: box-shadow var(--transition);
+    }
+    .cart-item-card:hover {
+      box-shadow: var(--shadow-sm);
+    }
+    .cart-item-thumb {
+      width: 80px;
+      height: 80px;
+      object-fit: cover;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      flex-shrink: 0;
+    }
+    .cart-item-details {
+      flex: 1;
+      min-width: 0;
+    }
+    .cart-qty-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .qty-btn {
+      width: 32px;
+      height: 32px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease;
+    }
+    .qty-btn:hover:not(:disabled) {
+      background: #E8EFE5;
+      color: var(--primary);
+    }
+    .qty-input {
+      width: 60px;
+      text-align: center;
+      padding: 6px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+    .cart-summary-box {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      position: sticky;
+      top: 90px;
+      box-shadow: var(--shadow-sm);
+    }
+    .summary-line {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+    }
+    .summary-total {
+      display: flex;
+      justify-content: space-between;
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+      margin-top: 16px;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-layout">
+    <aside id="app-sidebar"></aside>
+
+    <div class="app-main">
+      <header id="app-topbar"></header>
+
+      <main class="app-content">
+        <!-- Page Header -->
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:24px;">
+          <div>
+            <h1 style="font-size:1.8rem; margin:0 0 6px;">Shopping Cart</h1>
+            <p style="color:var(--text-secondary); margin:0; font-size:0.95rem;">Review your items and proceed with verified farm produce checkout.</p>
+          </div>
+          <div>
+            <a href="/products.html" class="btn btn-outline btn-sm">← Continue Shopping</a>
+          </div>
+        </div>
+
+        <div id="cart-alert-container" style="display:none; margin-bottom:20px;"></div>
+
+        <!-- Cart Layout -->
+        <div id="cart-content-container">
+          <div class="cart-layout">
+            <!-- Items Column -->
+            <div id="cart-items-wrapper">
+              <div id="cart-items-list"></div>
+            </div>
+
+            <!-- Summary Column -->
+            <div class="cart-summary-box">
+              <h3 style="font-size:1.2rem; margin:0 0 18px;">Order Summary</h3>
+              
+              <div class="summary-line">
+                <span>Items Subtotal</span>
+                <span id="summary-subtotal">₹0</span>
+              </div>
+              <div class="summary-line">
+                <span>Estimated Weight</span>
+                <span id="summary-weight">0 kg</span>
+              </div>
+              <div class="summary-line">
+                <span>Delivery Logistics</span>
+                <span style="color:var(--primary); font-weight:600;">AgriGo Coordinated</span>
+              </div>
+              <p style="font-size:0.8rem; color:var(--text-muted); background:var(--bg-surface); padding:8px 12px; border-radius:var(--radius-sm); margin:12px 0;">
+                ℹ️ Delivery charges are arranged by AgriGo logistics based on direct farm route distance.
+              </p>
+
+              <div class="summary-total">
+                <span>Total Amount</span>
+                <span id="summary-total" style="color:var(--primary);">₹0</span>
+              </div>
+
+              <!-- Delivery Destination -->
+              <div style="margin-top:20px;">
+                <label style="display:block; font-weight:600; font-size:0.9rem; margin-bottom:6px;">Delivery Destination Address *</label>
+                <textarea id="delivery-address" rows="3" class="form-input" style="width:100%; resize:vertical; font-size:0.9rem;" placeholder="House/Warehouse, Street, City, State, Pincode" required></textarea>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+                  <button type="button" id="btn-use-location" class="btn btn-text btn-sm" style="padding:0; font-size:0.8rem; color:var(--primary);">
+                    📍 Prefill from Profile
+                  </button>
+                  <button type="button" id="btn-gps-address" class="btn btn-text btn-sm" style="padding:0; font-size:0.8rem; color:var(--primary);">
+                    🛰️ Current GPS
+                  </button>
+                </div>
+              </div>
+
+              <div style="margin-top:24px;">
+                <button type="button" id="btn-place-order" class="btn btn-primary" style="width:100%; padding:14px; font-size:1rem; font-weight:700;">
+                  Confirm & Place Order →
+                </button>
+                <p style="text-align:center; font-size:0.8rem; color:var(--text-muted); margin-top:10px;">
+                  Stock is atomically reserved upon checkout.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/cart.js"></script>
+  <script src="/js/shell.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      // Role check: accept both buyer and company
+      const currentUser = AgriGo.Auth.user;
+      const role = (currentUser && currentUser.role === 'company') ? 'company' : 'buyer';
+      AgriShell.mount({ role, active: 'cart', title: 'My Shopping Cart' });
+
+      const alertContainer = document.getElementById('cart-alert-container');
+      const itemsList = document.getElementById('cart-items-list');
+      const itemsWrapper = document.getElementById('cart-items-wrapper');
+      const contentContainer = document.getElementById('cart-content-container');
+      const summarySubtotal = document.getElementById('summary-subtotal');
+      const summaryWeight = document.getElementById('summary-weight');
+      const summaryTotal = document.getElementById('summary-total');
+      const addressInput = document.getElementById('delivery-address');
+      const btnPlaceOrder = document.getElementById('btn-place-order');
+      const btnUseLocation = document.getElementById('btn-use-location');
+      const btnGpsAddress = document.getElementById('btn-gps-address');
+
+      let userProfile = null;
+      let deliveryCoordinates = AgriUI.getSavedLocation ? AgriUI.getSavedLocation() : null;
+
+      // Load user profile to prefill address
+      async function loadProfileAddress() {
+        try {
+          const res = await AgriGo.api.get('/auth/me');
+          if (res && res.profile) {
+            userProfile = res.profile;
+            if (res.profile.latitude != null && res.profile.longitude != null) {
+              deliveryCoordinates = { lat: Number(res.profile.latitude), lng: Number(res.profile.longitude) };
+            }
+            if (res.profile.location && !addressInput.value.trim()) {
+              addressInput.value = res.profile.location;
+            }
+          }
+        } catch (e) {
+          console.warn('Could not prefetch profile location', e);
+        }
+      }
+      loadProfileAddress();
+
+      btnUseLocation.addEventListener('click', () => {
+        if (userProfile && userProfile.location) {
+          addressInput.value = userProfile.location;
+          AgriUI.toast('Address prefilled from your profile.', 'info');
+        } else {
+          AgriUI.toast('No saved location found in your profile.', 'warning');
+        }
+      });
+
+      btnGpsAddress.addEventListener('click', () => {
+        btnGpsAddress.textContent = '🛰️ Locating...';
+        if (!AgriUI.requestCurrentLocation) {
+          btnGpsAddress.textContent = '🛰️ Current GPS';
+          AgriUI.toast('Location service is not available on this device.', 'warning');
+          return;
+        }
+        AgriUI.requestCurrentLocation({
+          onSuccess: (location) => {
+            deliveryCoordinates = location;
+            btnGpsAddress.textContent = '✓ GPS saved';
+            addressInput.value = `${location.lat.toFixed(5)}, ${location.lng.toFixed(5)}`;
+            AgriUI.toast('Real GPS coordinates saved for delivery.', 'success');
+          },
+          onError: (message) => {
+            btnGpsAddress.textContent = '🛰️ Current GPS';
+            AgriUI.toast(message, 'warning');
+          },
+        });
+      });
+
+      // Live product verification against DB
+      async function verifyAndRenderCart() {
+        const cart = AgriCart.get();
+        if (!cart || !cart.length) {
+          renderEmptyCart();
+          return;
+        }
+
+        AgriUI.renderLoading(itemsList, 'Verifying live farm prices & stock availability...');
+
+        let warnings = [];
+        let updated = false;
+
+        // Verify each item live
+        for (let i = 0; i < cart.length; i++) {
+          const item = cart[i];
+          try {
+            const res = await AgriGo.api.get(`/products/${item.productId}`);
+            const fresh = res.product;
+            if (!fresh || fresh.status !== 'active') {
+              warnings.push(`"${item.name}" is no longer available and was removed.`);
+              cart.splice(i, 1);
+              i--;
+              updated = true;
+              continue;
+            }
+
+            // Price change verification
+            if (fresh.pricePerKg !== item.pricePerKg) {
+              warnings.push(`Price for "${item.name}" updated from ₹${item.pricePerKg}/kg to ₹${fresh.pricePerKg}/kg.`);
+              item.pricePerKg = fresh.pricePerKg;
+              updated = true;
+            }
+
+            // Stock change verification
+            item.availableKg = fresh.quantityKg;
+            if (item.quantityKg > fresh.quantityKg) {
+              warnings.push(`Only ${fresh.quantityKg} kg remaining for "${item.name}". Quantity adjusted.`);
+              item.quantityKg = Math.max(1, fresh.quantityKg);
+              updated = true;
+            }
+          } catch (e) {
+            // If product deleted (404), remove from cart
+            warnings.push(`Item "${item.name}" could not be confirmed and was removed.`);
+            cart.splice(i, 1);
+            i--;
+            updated = true;
+          }
+        }
+
+        if (updated) {
+          AgriCart.save(cart);
+        }
+
+        if (warnings.length > 0) {
+          alertContainer.style.display = 'block';
+          alertContainer.innerHTML = `
+            <div style="background:#FFF9E6; border:1px solid #FFE58F; padding:14px 18px; border-radius:var(--radius-md); color:#874D00;">
+              <strong>⚠️ Live Inventory Updates:</strong>
+              <ul style="margin:6px 0 0 18px; padding:0; font-size:0.9rem;">
+                ${warnings.map(w => `<li>${AgriUI.escapeHtml(w)}</li>`).join('')}
+              </ul>
+            </div>
+          `;
+        } else {
+          alertContainer.style.display = 'none';
+        }
+
+        if (!cart.length) {
+          renderEmptyCart();
+          return;
+        }
+
+        renderCartItems(cart);
+      }
+
+      function renderEmptyCart() {
+        contentContainer.innerHTML = `
+          <div class="card" style="padding:60px 20px; text-align:center;">
+            <div style="font-size:4rem; margin-bottom:12px;">🛍️</div>
+            <h2 style="font-size:1.6rem; margin-bottom:8px;">Your Cart is Empty</h2>
+            <p style="color:var(--text-secondary); max-width:440px; margin:0 auto 24px;">
+              You have not added any farm-fresh produce yet. Discover verified harvest listings directly from farmers.
+            </p>
+            <a href="/products.html" class="btn btn-primary" style="padding:12px 28px; font-weight:700;">
+              🌾 Explore Marketplace
+            </a>
+          </div>
+        `;
+      }
+
+      function renderCartItems(cart) {
+        let subtotal = 0;
+        let totalWeight = 0;
+
+        itemsList.innerHTML = cart.map(item => {
+          const e = AgriUI.escapeHtml;
+          const lineTotal = Number(item.pricePerKg) * Number(item.quantityKg);
+          subtotal += lineTotal;
+          totalWeight += Number(item.quantityKg);
+
+          return `
+            <div class="cart-item-card" data-product-id="${e(item.productId)}">
+              <img src="${e(item.imageUrl || 'https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=1200&q=80')}" alt="${e(item.name)}" class="cart-item-thumb" onerror="this.src='https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=1200&q=80'">
+              <div class="cart-item-details">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+                  <div>
+                    <h4 style="margin:0 0 4px; font-size:1.1rem; color:var(--text-primary);">${e(item.name)}</h4>
+                    <div style="font-size:0.85rem; color:var(--text-muted); display:flex; gap:8px; align-items:center;">
+                      <span>👨‍🌾 ${e(item.farmerName || 'Verified Farmer')}</span>
+                      <span>•</span>
+                      <span class="badge ${item.grade === 'A' ? 'badge-confirmed' : 'badge-pending'}" style="padding:2px 6px; font-size:0.75rem;">Grade ${e(item.grade || 'B')}</span>
+                    </div>
+                  </div>
+                  <button type="button" class="btn btn-text btn-remove" data-id="${e(item.productId)}" style="color:var(--error); font-size:0.9rem; padding:4px;" title="Remove item">
+                    🗑️ Remove
+                  </button>
+                </div>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; flex-wrap:wrap; gap:12px;">
+                  <div class="cart-qty-control">
+                    <button type="button" class="qty-btn btn-qty-minus" data-id="${e(item.productId)}">-</button>
+                    <input type="number" class="qty-input input-qty" data-id="${e(item.productId)}" value="${Number(item.quantityKg || 0)}" min="1" max="${Number(item.availableKg) || 99999}">
+                    <button type="button" class="qty-btn btn-qty-plus" data-id="${e(item.productId)}">+</button>
+                    <span style="font-size:0.85rem; color:var(--text-muted); margin-left:4px;">kg</span>
+                    <span style="font-size:0.75rem; color:var(--text-muted); margin-left:6px;">(${item.availableKg ? Number(item.availableKg).toLocaleString() : 'lots'} kg left)</span>
+                  </div>
+                  <div style="text-align:right;">
+                    <div style="font-size:0.8rem; color:var(--text-muted);">₹${Number(item.pricePerKg || 0)} / kg</div>
+                    <div style="font-weight:700; font-size:1.1rem; color:var(--primary);">${AgriUI.formatINR(lineTotal)}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        summarySubtotal.textContent = AgriUI.formatINR(subtotal);
+        summaryWeight.textContent = `${totalWeight} kg`;
+        summaryTotal.textContent = AgriUI.formatINR(subtotal);
+
+        // Bind interactive event handlers
+        itemsList.querySelectorAll('.btn-remove').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const pId = btn.getAttribute('data-id');
+            AgriCart.remove(pId);
+            AgriUI.toast('Item removed from cart', 'info');
+            verifyAndRenderCart();
+          });
+        });
+
+        itemsList.querySelectorAll('.btn-qty-minus').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const pId = btn.getAttribute('data-id');
+            const cartItem = AgriCart.get().find(it => it.productId === pId);
+            if (cartItem && cartItem.quantityKg > 1) {
+              AgriCart.updateQty(pId, cartItem.quantityKg - 1);
+              verifyAndRenderCart();
+            }
+          });
+        });
+
+        itemsList.querySelectorAll('.btn-qty-plus').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const pId = btn.getAttribute('data-id');
+            const cartItem = AgriCart.get().find(it => it.productId === pId);
+            if (cartItem) {
+              if (cartItem.availableKg && cartItem.quantityKg >= cartItem.availableKg) {
+                AgriUI.toast(`Max available stock is ${cartItem.availableKg} kg`, 'warning');
+                return;
+              }
+              AgriCart.updateQty(pId, cartItem.quantityKg + 1);
+              verifyAndRenderCart();
+            }
+          });
+        });
+
+        itemsList.querySelectorAll('.input-qty').forEach(inp => {
+          inp.addEventListener('change', () => {
+            const pId = inp.getAttribute('data-id');
+            let val = parseInt(inp.value, 10);
+            if (isNaN(val) || val < 1) val = 1;
+            const cartItem = AgriCart.get().find(it => it.productId === pId);
+            if (cartItem && cartItem.availableKg && val > cartItem.availableKg) {
+              val = cartItem.availableKg;
+              AgriUI.toast(`Adjusted to maximum available ${cartItem.availableKg} kg`, 'warning');
+            }
+            AgriCart.updateQty(pId, val);
+            verifyAndRenderCart();
+          });
+        });
+      }
+
+      // Checkout / Place Order
+      btnPlaceOrder.addEventListener('click', async () => {
+        const cart = AgriCart.get();
+        if (!cart || !cart.length) {
+          AgriUI.toast('Your cart is empty', 'warning');
+          return;
+        }
+
+        const deliveryAddress = addressInput.value.trim();
+        if (!deliveryAddress) {
+          AgriUI.toast('Please enter a delivery destination address.', 'warning');
+          addressInput.focus();
+          return;
+        }
+
+        // Format items as required by backend POST /api/orders
+        const items = cart.map(it => ({
+          productId: it.productId,
+          quantityKg: Number(it.quantityKg)
+        }));
+
+        btnPlaceOrder.disabled = true;
+        btnPlaceOrder.textContent = 'Processing Order...';
+
+        try {
+          const res = await AgriGo.api.post('/orders', {
+            deliveryAddress,
+            deliveryLat: deliveryCoordinates ? deliveryCoordinates.lat : undefined,
+            deliveryLng: deliveryCoordinates ? deliveryCoordinates.lng : undefined,
+            items
+          });
+
+          // Order created successfully
+          AgriCart.clear();
+          AgriUI.toast('Order placed successfully! Redirecting...', 'success');
+          
+          const orderId = res.orderId || (res.order && res.order._id) || (res.order && res.order.id);
+          setTimeout(() => {
+            window.location.href = `/customer/order-details.html?id=${orderId}&pay=1`;
+          }, 600);
+
+        } catch (err) {
+          btnPlaceOrder.disabled = false;
+          btnPlaceOrder.textContent = 'Confirm & Place Order →';
+
+          if (err.status === 409) {
+            // Stock conflict
+            alertContainer.style.display = 'block';
+            alertContainer.innerHTML = `
+              <div style="background:#FFF1F0; border:1px solid #FFA39E; padding:16px; border-radius:var(--radius-md); color:#CF1322;">
+                <strong>⚠️ Inventory Stock Conflict:</strong>
+                <p style="margin:4px 0 8px; font-size:0.9rem;">${AgriUI.escapeHtml(err.message || 'Another buyer reserved this stock just now.')}</p>
+                <button type="button" class="btn btn-sm btn-outline" onclick="location.reload()" style="background:white;">
+                  🔄 Refresh & Recheck Quantities
+                </button>
+              </div>
+            `;
+            await verifyAndRenderCart();
+          } else {
+            AgriUI.toast(err.message || 'Failed to place order. Please try again.', 'error');
+          }
+        }
+      });
+
+      // Initial execution
+      await verifyAndRenderCart();
+    });
+  </script>
+</body>
+</html>

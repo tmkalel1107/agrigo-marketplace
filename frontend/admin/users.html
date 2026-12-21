@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Directory | AgriGo Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/index.css">
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <style>
+    .filter-tab {
+      padding: 8px 16px;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .filter-tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-layout">
+    <aside id="app-sidebar"></aside>
+
+    <div class="app-main">
+      <header id="app-topbar"></header>
+
+      <main class="app-content">
+        <!-- Header -->
+        <div style="margin-bottom:24px;">
+          <h1 style="font-size:1.8rem; margin:0 0 6px;">Platform User Directory</h1>
+          <p style="color:var(--text-secondary); margin:0; font-size:0.95rem;">
+            Manage user accounts, verify farmer credentials, approve enterprise GSTINs, and manage access security.
+          </p>
+        </div>
+
+        <!-- Metric Cards -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:18px; margin-bottom:24px;">
+          <div class="stat-card">
+            <div class="stat-icon">👥</div>
+            <div class="stat-content">
+              <span class="stat-label">Total Users</span>
+              <span class="stat-value" id="metric-total">0</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">🌾</div>
+            <div class="stat-content">
+              <span class="stat-label">Farmers</span>
+              <span class="stat-value" id="metric-farmers">0</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">🏢</div>
+            <div class="stat-content">
+              <span class="stat-label">Enterprises</span>
+              <span class="stat-value" id="metric-companies">0</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">🛒</div>
+            <div class="stat-content">
+              <span class="stat-label">Buyers</span>
+              <span class="stat-value" id="metric-buyers">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filters & Search -->
+        <div class="card" style="margin-bottom:20px; padding:12px 20px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div style="display:flex; gap:8px;" id="tabs-container">
+              <button type="button" class="filter-tab active" data-role="all">All Roles</button>
+              <button type="button" class="filter-tab" data-role="farmer">Farmers</button>
+              <button type="button" class="filter-tab" data-role="company">Companies</button>
+              <button type="button" class="filter-tab" data-role="buyer">Buyers</button>
+              <button type="button" class="filter-tab" data-role="admin">Admins</button>
+            </div>
+            <div style="min-width:260px;">
+              <input type="text" id="user-search" class="form-input" style="padding:6px 12px; font-size:0.9rem;" placeholder="🔍 Search Name, Email, GSTIN...">
+            </div>
+          </div>
+        </div>
+
+        <div id="users-error-container" style="display:none; margin-bottom:20px;"></div>
+
+        <!-- Users Table Card -->
+        <div class="card">
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>User Details</th>
+                  <th>Role</th>
+                  <th>Verification & Credentials</th>
+                  <th>Status</th>
+                  <th>Joined Date</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="users-tbody">
+                <!-- Loaded Dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/shell.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      AgriShell.mount({ role: 'admin', active: 'users', title: 'User Directory' });
+
+      const tbody = document.getElementById('users-tbody');
+      const errBox = document.getElementById('users-error-container');
+      const searchInput = document.getElementById('user-search');
+      const tabs = document.querySelectorAll('.filter-tab');
+
+      let allUsers = [];
+      let currentRole = 'all';
+
+      async function loadUsers() {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:32px; color:var(--text-muted);">Loading user records...</td></tr>`;
+        errBox.style.display = 'none';
+
+        try {
+          const roleQuery = currentRole !== 'all' ? `?role=${currentRole}` : '';
+          const res = await AgriGo.api.get(`/admin/users${roleQuery}`);
+          allUsers = res.users || [];
+
+          updateMetrics(allUsers);
+          renderTable();
+        } catch (err) {
+          errBox.style.display = 'block';
+          AgriUI.renderError(errBox, err.message || 'Failed to load user directory.');
+          tbody.innerHTML = '';
+        }
+      }
+
+      function updateMetrics(users) {
+        document.getElementById('metric-total').textContent = users.length;
+        document.getElementById('metric-farmers').textContent = users.filter(u => u.role === 'farmer').length;
+        document.getElementById('metric-companies').textContent = users.filter(u => u.role === 'company').length;
+        document.getElementById('metric-buyers').textContent = users.filter(u => u.role === 'buyer').length;
+      }
+
+      function filterUsers() {
+        const query = searchInput.value.toLowerCase().trim();
+
+        return allUsers.filter(u => {
+          if (query) {
+            const name = `${u.firstName || ''} ${u.lastName || ''}`.toLowerCase();
+            const email = (u.email || '').toLowerCase();
+            const mobile = (u.mobile || '').toLowerCase();
+            const gst = (u.gstNumber || '').toLowerCase();
+            const company = (u.companyName || '').toLowerCase();
+            return name.includes(query) || email.includes(query) || mobile.includes(query) || gst.includes(query) || company.includes(query);
+          }
+          return true;
+        });
+      }
+
+      function renderTable() {
+        const list = filterUsers();
+
+        if (!list.length) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="6" style="text-align:center; padding:40px 20px; color:var(--text-muted);">
+                No users found matching search criteria.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        const currentAdminId = AgriGo.Auth.user ? (AgriGo.Auth.user.id || AgriGo.Auth.user._id) : null;
+
+        tbody.innerHTML = list.map(u => {
+          const e = AgriUI.escapeHtml;
+          const fullName = e(`${u.firstName || ''} ${u.lastName || ''}`.trim() || 'User');
+          const isBlocked = u.status === 'blocked';
+          const isMe = String(u.id) === String(currentAdminId);
+
+          let credentialsHtml = '-';
+          if (u.role === 'farmer') {
+            credentialsHtml = `
+              <div>
+                <div style="font-size:0.85rem;">⭐ ${u.avgRating ? Number(u.avgRating).toFixed(1) : '5.0'} rating</div>
+                ${u.farmerVerified 
+                  ? '<span class="badge badge-confirmed" style="font-size:0.75rem;">✓ Verified Producer</span>'
+                  : `<button type="button" class="btn btn-outline btn-sm btn-verify-farmer" data-id="${e(u.id)}" style="padding:2px 8px; font-size:0.75rem; color:var(--primary); border-color:var(--primary);">Verify Farmer</button>`
+                }
+              </div>
+            `;
+          } else if (u.role === 'company') {
+            credentialsHtml = `
+              <div>
+                <strong>${e(u.companyName || 'Enterprise')}</strong>
+                <div style="font-size:0.8rem; color:var(--text-muted); font-family:monospace;">GST: ${e(u.gstNumber || 'N/A')}</div>
+                ${u.gstVerified
+                  ? '<span class="badge badge-confirmed" style="font-size:0.75rem;">✓ Verified GSTIN</span>'
+                  : `<button type="button" class="btn btn-outline btn-sm btn-verify-company" data-id="${e(u.id)}" style="padding:2px 8px; font-size:0.75rem; color:var(--primary); border-color:var(--primary);">Verify GST</button>`
+                }
+              </div>
+            `;
+          } else if (u.role === 'buyer') {
+            credentialsHtml = `<span style="font-size:0.85rem; color:var(--text-secondary);">Direct Consumer</span>`;
+          } else if (u.role === 'admin') {
+            credentialsHtml = `<span style="font-size:0.85rem; font-weight:600; color:var(--primary);">System Admin</span>`;
+          }
+
+          return `
+            <tr>
+              <td>
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <div style="width:36px; height:36px; border-radius:50%; background:var(--bg-surface); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:0.85rem; color:var(--primary);">
+                    ${e((u.firstName ? u.firstName[0] : 'U').toUpperCase())}
+                  </div>
+                  <div>
+                    <strong>${fullName}</strong>
+                    <div style="font-size:0.8rem; color:var(--text-muted);">${e(u.email)} • +91 ${e(u.mobile || '-')}</div>
+                  </div>
+                </div>
+              </td>
+              <td>
+                <span class="badge ${u.role === 'farmer' ? 'badge-primary' : u.role === 'company' ? 'badge-confirmed' : 'badge-active'}">${e(u.role)}</span>
+              </td>
+              <td>${credentialsHtml}</td>
+              <td>
+                <span class="badge ${isBlocked ? 'badge-pending' : 'badge-confirmed'}" style="${isBlocked ? 'background:#FFF1F0; color:#CF1322;' : ''}">
+                  ${isBlocked ? '🚫 Blocked' : '✓ Active'}
+                </span>
+              </td>
+              <td style="font-size:0.85rem; color:var(--text-muted);">${AgriUI.formatDate(u.createdAt)}</td>
+              <td>
+                ${u.role !== 'admin' && !isMe ? `
+                  <button type="button" class="btn btn-outline btn-sm btn-toggle-status" data-id="${u.id}" data-current="${u.status}" style="font-size:0.8rem; ${isBlocked ? 'color:var(--primary); border-color:var(--primary);' : 'color:var(--error); border-color:var(--error);'}">
+                    ${isBlocked ? 'Unblock User' : 'Block Access'}
+                  </button>
+                ` : '<span style="font-size:0.8rem; color:var(--text-muted);">Protected</span>'}
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        // Bind verify farmer
+        tbody.querySelectorAll('.btn-verify-farmer').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const uid = btn.getAttribute('data-id');
+            try {
+              await AgriGo.api.patch(`/admin/farmers/${uid}/verify`, {});
+              AgriUI.toast('Farmer verified successfully!', 'success');
+              await loadUsers();
+            } catch (err) {
+              AgriUI.toast(err.message || 'Verification failed', 'error');
+            }
+          });
+        });
+
+        // Bind verify company GST
+        tbody.querySelectorAll('.btn-verify-company').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const uid = btn.getAttribute('data-id');
+            try {
+              await AgriGo.api.patch(`/admin/companies/${uid}/verify`, {});
+              AgriUI.toast('Company GST verified successfully!', 'success');
+              await loadUsers();
+            } catch (err) {
+              AgriUI.toast(err.message || 'GST verification failed', 'error');
+            }
+          });
+        });
+
+        // Bind toggle block/unblock status
+        tbody.querySelectorAll('.btn-toggle-status').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const uid = btn.getAttribute('data-id');
+            const current = btn.getAttribute('data-current');
+            const newStatus = current === 'blocked' ? 'active' : 'blocked';
+            const actionVerb = newStatus === 'blocked' ? 'block' : 'unblock';
+
+            if (!confirm(`Are you sure you want to ${actionVerb} this user account?`)) return;
+
+            try {
+              await AgriGo.api.patch(`/admin/users/${uid}/status`, { status: newStatus });
+              AgriUI.toast(`User marked as ${newStatus}!`, 'info');
+              await loadUsers();
+            } catch (err) {
+              AgriUI.toast(err.message || 'Status update failed', 'error');
+            }
+          });
+        });
+      }
+
+      tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          tabs.forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+          currentRole = tab.getAttribute('data-role');
+          loadUsers();
+        });
+      });
+
+      searchInput.addEventListener('input', () => {
+        renderTable();
+      });
+
+      await loadUsers();
+    });
+  </script>
+</body>
+</html>

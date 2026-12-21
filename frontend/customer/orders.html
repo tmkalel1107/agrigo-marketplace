@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Orders | AgriGo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/index.css">
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <style>
+    .order-card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .order-card:hover {
+      box-shadow: var(--shadow-md);
+      transform: translateY(-1px);
+    }
+    .order-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .order-card-body {
+      padding: 14px 0;
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 16px;
+      align-items: center;
+    }
+    @media (max-width: 768px) {
+      .order-card-body {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+    }
+    .order-items-snippet {
+      font-size: 0.95rem;
+      color: var(--text-primary);
+    }
+    .order-card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .filter-tab {
+      padding: 8px 16px;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .filter-tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-layout">
+    <aside id="app-sidebar"></aside>
+
+    <div class="app-main">
+      <header id="app-topbar"></header>
+
+      <main class="app-content">
+        <!-- Header -->
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:24px;">
+          <div>
+            <h1 style="font-size:1.8rem; margin:0 0 6px;">My Orders</h1>
+            <p style="color:var(--text-secondary); margin:0; font-size:0.95rem;">Track real-time harvest fulfillment, payments, and farmer deliveries.</p>
+          </div>
+          <div>
+            <a href="/products.html" class="btn btn-primary btn-sm">🛒 Explore Marketplace</a>
+          </div>
+        </div>
+
+        <!-- Metrics Strip -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:18px; margin-bottom:24px;">
+          <div class="stat-card">
+            <div class="stat-icon">📦</div>
+            <div class="stat-content">
+              <span class="stat-label">Active Orders</span>
+              <span class="stat-value" id="metric-active">0</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">✅</div>
+            <div class="stat-content">
+              <span class="stat-label">Delivered</span>
+              <span class="stat-value" id="metric-delivered">0</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">💰</div>
+            <div class="stat-content">
+              <span class="stat-label">Total Spent</span>
+              <span class="stat-value" id="metric-spent">₹0</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">🧾</div>
+            <div class="stat-content">
+              <span class="stat-label">Total Placed</span>
+              <span class="stat-value" id="metric-total">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filters Strip -->
+        <div class="card" style="margin-bottom:20px; padding:12px 20px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div style="display:flex; gap:8px;" id="tabs-container">
+              <button type="button" class="filter-tab active" data-filter="all">All Orders</button>
+              <button type="button" class="filter-tab" data-filter="active">Active</button>
+              <button type="button" class="filter-tab" data-filter="delivered">Delivered</button>
+              <button type="button" class="filter-tab" data-filter="cancelled">Cancelled</button>
+            </div>
+            <div style="min-width:240px;">
+              <input type="text" id="order-search" class="form-input" style="padding:6px 12px; font-size:0.9rem;" placeholder="🔍 Search Order ID or crop...">
+            </div>
+          </div>
+        </div>
+
+        <div id="orders-error-container" style="display:none; margin-bottom:20px;"></div>
+
+        <!-- Orders Container -->
+        <div id="orders-container"></div>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/shell.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = AgriGo.Auth.user;
+      const role = (user && user.role === 'company') ? 'company' : 'buyer';
+      AgriShell.mount({ role, active: 'orders', title: 'My Orders' });
+
+      const container = document.getElementById('orders-container');
+      const errBox = document.getElementById('orders-error-container');
+      const searchInput = document.getElementById('order-search');
+      const tabs = document.querySelectorAll('.filter-tab');
+
+      let allOrders = [];
+      let currentFilter = 'all';
+      let serverTimeOffset = 0;
+
+      async function loadOrders() {
+        AgriUI.renderLoading(container, 'Fetching your orders & delivery status...');
+        errBox.style.display = 'none';
+
+        try {
+          const res = await AgriGo.api.get('/orders');
+          if (res.serverTime) {
+            serverTimeOffset = new Date(res.serverTime).getTime() - Date.now();
+          }
+          allOrders = res.orders || [];
+
+          updateMetrics(allOrders);
+          renderList();
+        } catch (err) {
+          errBox.style.display = 'block';
+          AgriUI.renderError(errBox, err.message || 'Failed to load orders.');
+          container.innerHTML = '';
+        }
+      }
+
+      function updateMetrics(orders) {
+        const activeCount = orders.filter(o => ['pending', 'confirmed', 'in_progress'].includes(o.status)).length;
+        const deliveredCount = orders.filter(o => o.status === 'delivered').length;
+        const totalSpent = orders
+          .filter(o => o.paymentStatus === 'paid' && o.status !== 'cancelled')
+          .reduce((sum, o) => sum + (Number(o.totalAmount) || 0), 0);
+
+        document.getElementById('metric-active').textContent = activeCount;
+        document.getElementById('metric-delivered').textContent = deliveredCount;
+        document.getElementById('metric-spent').textContent = AgriUI.formatINR(totalSpent);
+        document.getElementById('metric-total').textContent = orders.length;
+      }
+
+      function filterOrders() {
+        const query = searchInput.value.toLowerCase().trim();
+
+        return allOrders.filter(o => {
+          // Tab filter
+          if (currentFilter === 'active') {
+            if (!['pending', 'confirmed', 'in_progress'].includes(o.status)) return false;
+          } else if (currentFilter === 'delivered') {
+            if (o.status !== 'delivered') return false;
+          } else if (currentFilter === 'cancelled') {
+            if (o.status !== 'cancelled') return false;
+          }
+
+          // Search query
+          if (query) {
+            const idMatch = (o._id || o.id || '').toLowerCase().includes(query);
+            const itemMatch = (o.items || []).some(it => (it.productName || '').toLowerCase().includes(query) || (it.farmerName || '').toLowerCase().includes(query));
+            return idMatch || itemMatch;
+          }
+
+          return true;
+        });
+      }
+
+      function renderList() {
+        const filtered = filterOrders();
+
+        if (!filtered.length) {
+          AgriUI.renderEmpty(
+            container,
+            'No matching orders found',
+            'Orders placed on the marketplace will show up here along with live logistics tracking.',
+            '<a href="/products.html" class="btn btn-primary btn-sm" style="margin-top:10px;">🛒 Browse Marketplace</a>'
+          );
+          return;
+        }
+
+        container.innerHTML = filtered.map(o => {
+          const e = AgriUI.escapeHtml;
+          const shortId = (o._id ? o._id.slice(-6).toUpperCase() : (o.id || '')).toUpperCase();
+          const itemsCount = (o.items || []).length;
+          const farmersCount = new Set((o.items || []).map(i => i.farmer)).size;
+          const itemsDesc = (o.items || []).map(i => `${e(i.productName)} (${i.quantityKg} kg)`).join(', ') || 'Agricultural Produce';
+
+          const isExpired = o.paymentDueBy && new Date(o.paymentDueBy).getTime() < (Date.now() + serverTimeOffset);
+          const isAwaiting = o.status === 'awaiting_payment';
+          const canPay = isAwaiting && ['pending', 'processing', 'failed'].includes(o.paymentStatus) && !isExpired;
+
+          let paymentBadge = '<span class="badge badge-pending">⏳ Payment Pending</span>';
+          if (o.paymentStatus === 'paid') {
+            paymentBadge = '<span class="badge badge-confirmed">💳 Paid</span>';
+          } else if (o.paymentStatus === 'processing') {
+            paymentBadge = '<span class="badge" style="background:#E6F7FF; color:#096DD9; border:1px solid #91D5FF;">🔄 Processing</span>';
+          } else if (o.paymentStatus === 'failed') {
+            paymentBadge = '<span class="badge" style="background:#FFF1F0; color:#CF1322; border:1px solid #FFA39E;">❌ Payment Failed</span>';
+          } else if (o.paymentStatus === 'refund_pending') {
+            paymentBadge = '<span class="badge" style="background:#FFF7E6; color:#D46B08; border:1px solid #FFD591;">↩️ Refund Pending</span>';
+          } else if (o.paymentStatus === 'refunded' || o.paymentStatus === 'partially_refunded') {
+            paymentBadge = '<span class="badge" style="background:#F9F0FF; color:#531DAB; border:1px solid #D3ADF7;">↩️ Refunded</span>';
+          }
+
+          let countdownBadge = '';
+          if (isAwaiting) {
+            if (isExpired) {
+              countdownBadge = '<span class="badge" style="background:#FFF1F0; color:#CF1322; border:1px solid #FFA39E;">⌛ Expired</span>';
+            } else if (o.paymentDueBy) {
+              countdownBadge = `<span class="badge order-timer-badge" data-due="${o.paymentDueBy}" style="background:#FFFBEB; color:#B45309; border:1px solid #FDE68A; font-family:monospace;">⏱️ <span class="timer-display">--:--</span></span>`;
+            }
+          }
+
+          return `
+            <div class="order-card">
+              <div class="order-card-header">
+                <div>
+                  <span style="font-weight:700; font-size:1.1rem; color:var(--text-primary);">Order #${e(shortId)}</span>
+                  <span style="font-size:0.85rem; color:var(--text-muted); margin-left:10px;">${AgriUI.formatDate(o.createdAt)}</span>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                  ${paymentBadge}
+                  ${countdownBadge}
+                  ${AgriUI.statusBadge(o.status)}
+                </div>
+              </div>
+
+              <div class="order-card-body">
+                <div>
+                  <div style="font-size:0.8rem; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-muted); margin-bottom:4px;">Items Ordered (${itemsCount})</div>
+                  <div class="order-items-snippet">${itemsDesc}</div>
+                  <div style="font-size:0.85rem; color:var(--text-secondary); margin-top:4px;">
+                    👨‍🌾 From ${farmersCount} local farmer${farmersCount > 1 ? 's' : ''}
+                  </div>
+                </div>
+
+                <div>
+                  <div style="font-size:0.8rem; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-muted); margin-bottom:4px;">Delivery Destination</div>
+                  <div style="font-size:0.85rem; color:var(--text-primary); line-height:1.4;">
+                    📍 ${e(o.deliveryAddress || 'Address on file')}
+                  </div>
+                </div>
+
+                <div style="text-align:right;">
+                  <div style="font-size:0.8rem; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-muted); margin-bottom:4px;">Total Amount</div>
+                  <div style="font-size:1.3rem; font-weight:700; color:var(--primary);">${AgriUI.formatINR(o.totalAmount)}</div>
+                </div>
+              </div>
+
+              <div class="order-card-footer">
+                <div style="font-size:0.85rem; color:var(--text-muted);">
+                  ID: <code style="font-size:0.8rem;">${o._id || o.id}</code>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center;">
+                  ${canPay ? `
+                    <a href="/customer/order-details.html?id=${o._id || o.id}&pay=1" class="btn btn-primary btn-sm" style="font-weight:700;">
+                      🔒 Pay Now →
+                    </a>
+                  ` : ''}
+                  <a href="/customer/order-details.html?id=${o._id || o.id}" class="btn btn-outline btn-sm" style="font-weight:600;">
+                    🔍 View Details & Track →
+                  </a>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        updateOrderTimers();
+      }
+
+      let orderTimerInterval = null;
+      function updateOrderTimers() {
+        if (orderTimerInterval) clearInterval(orderTimerInterval);
+
+        function tick() {
+          const badges = document.querySelectorAll('.order-timer-badge');
+          const now = Date.now() + serverTimeOffset;
+          badges.forEach(b => {
+            const due = new Date(b.getAttribute('data-due')).getTime();
+            const remaining = Math.max(0, Math.floor((due - now) / 1000));
+            const disp = b.querySelector('.timer-display');
+            if (disp) {
+              const mins = Math.floor(remaining / 60);
+              const secs = remaining % 60;
+              disp.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+              if (remaining <= 0) {
+                b.innerHTML = '⌛ Expired';
+                b.style.background = '#FFF1F0';
+                b.style.color = '#CF1322';
+                b.style.borderColor = '#FFA39E';
+              }
+            }
+          });
+        }
+
+        tick();
+        orderTimerInterval = setInterval(tick, 1000);
+      }
+
+      // Event bindings
+      tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          tabs.forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+          currentFilter = tab.getAttribute('data-filter');
+          renderList();
+        });
+      });
+
+      searchInput.addEventListener('input', () => {
+        renderList();
+      });
+
+      await loadOrders();
+    });
+  </script>
+</body>
+</html>

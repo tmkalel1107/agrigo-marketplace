@@ -1,0 +1,37 @@
+{
+  "name": "agrigo-backend",
+  "version": "1.0.0",
+  "description": "AgriGo - digital agricultural marketplace and supply coordination platform (Node.js + Express + MongoDB)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "dev:demo": "node scripts/start-demo.js",
+    "seed": "node scripts/seed.js",
+    "reconcile": "node services/reconciliationService.js",
+    "lint": "eslint --rule no-undef:error .",
+    "test": "eslint --rule no-undef:error . && cross-env NODE_ENV=test node --test"
+  },
+  "license": "ISC",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.8.0",
+    "razorpay": "^2.9.8"
+  },
+  "devDependencies": {
+    "cross-env": "^10.1.0",
+    "eslint": "^10.12.0",
+    "mongodb-memory-server": "^11.3.0",
+    "nodemon": "^3.1.14"
+  },
+  "overrides": {
+    "chokidar": "^4.0.3"
+  }
+}

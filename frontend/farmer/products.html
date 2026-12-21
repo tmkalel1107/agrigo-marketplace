@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Produce Listings | AgriGo Farmer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/index.css">
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+
+  <div class="app-layout">
+    <aside id="app-sidebar"></aside>
+
+    <div class="app-main">
+      <header id="app-topbar"></header>
+
+      <main class="app-content">
+        <!-- Action Header -->
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; flex-wrap:wrap; gap:16px;">
+          <div>
+            <h2 style="font-size:1.8rem; margin-bottom:4px;">My Produce Inventory</h2>
+            <p style="color:var(--muted); font-size:0.95rem;">Manage active agricultural listings, update available quantities, and adjust prices.</p>
+          </div>
+          <a href="/farmer/add-product.html" class="btn btn-primary">
+            ➕ Add New Crop
+          </a>
+        </div>
+
+        <div id="error-container" style="display:none; margin-bottom:20px;"></div>
+
+        <!-- Inventory Stats -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:18px; margin-bottom:24px;">
+          <div class="stat-card">
+            <div class="stat-icon">🌾</div>
+            <div class="stat-content">
+              <span class="stat-label">Total Listings</span>
+              <span class="stat-value" id="stat-total">0</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">✓</div>
+            <div class="stat-content">
+              <span class="stat-label">Active For Sale</span>
+              <span class="stat-value" id="stat-active">0</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">⚖️</div>
+            <div class="stat-content">
+              <span class="stat-label">Total Stock</span>
+              <span class="stat-value" id="stat-stock">0 kg</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">🏷️</div>
+            <div class="stat-content">
+              <span class="stat-label">Avg Price</span>
+              <span class="stat-value" id="stat-avg-price">₹0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Produce Table Card -->
+        <div class="card">
+          <div class="card-header">
+            <h3 style="font-size:1.2rem;">Listed Crops</h3>
+            <span id="inventory-count" style="color:var(--muted); font-size:0.88rem;"></span>
+          </div>
+
+          <div id="products-table-container"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/shell.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      AgriShell.mount({ role: 'farmer', active: 'products', title: 'My Produce Listings' });
+
+      const tableCont = document.getElementById('products-table-container');
+      const errBox = document.getElementById('error-container');
+      let productsList = [];
+
+      async function loadFarmerProducts() {
+        AgriUI.renderLoading(tableCont, 'Loading your crop inventory...');
+        errBox.style.display = 'none';
+
+        try {
+          const res = await AgriGo.api.get('/products/mine');
+          productsList = res.products || [];
+
+          // Compute stats
+          document.getElementById('stat-total').textContent = productsList.length;
+          const activeList = productsList.filter(p => p.status === 'active');
+          document.getElementById('stat-active').textContent = activeList.length;
+
+          const totalKg = activeList.reduce((sum, p) => sum + (Number(p.quantityKg) || 0), 0);
+          document.getElementById('stat-stock').textContent = AgriUI.formatQty(totalKg);
+
+          const avgPrice = activeList.length ? (activeList.reduce((sum, p) => sum + (Number(p.pricePerKg) || 0), 0) / activeList.length) : 0;
+          document.getElementById('stat-avg-price').textContent = AgriUI.formatINR(avgPrice) + '/kg';
+          document.getElementById('inventory-count').textContent = `${productsList.length} items registered`;
+
+          if (!productsList.length) {
+            AgriUI.renderEmpty(
+              tableCont,
+              'No crop listings yet',
+              'Start selling direct to buyers and bulk processing companies by listing your harvest.',
+              '<a href="/farmer/add-product.html" class="btn btn-primary btn-sm" style="margin-top:12px;">➕ List Your First Crop</a>'
+            );
+            return;
+          }
+
+          tableCont.innerHTML = `
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Produce Name</th>
+                    <th>Category</th>
+                    <th>Available Quantity</th>
+                    <th>Price / kg</th>
+                    <th>Grade</th>
+                    <th>Ready Date</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${productsList.map(p => `
+                    <tr>
+                      <td>
+                        <strong>${AgriUI.escapeHtml(p.name)}</strong>
+                        ${p.description ? `<div style="font-size:0.78rem; color:var(--muted);">${AgriUI.escapeHtml(p.description.slice(0, 45))}...</div>` : ''}
+                      </td>
+                      <td><span class="badge" style="background:var(--cream); color:var(--dark-green); font-weight:600;">${AgriUI.escapeHtml(p.category)}</span></td>
+                      <td><strong>${AgriUI.formatQty(p.quantityKg)}</strong></td>
+                      <td style="color:var(--dark-green); font-weight:700;">${AgriUI.formatINR(p.pricePerKg)}</td>
+                      <td><span class="badge badge-grade-${(p.grade || 'b').toLowerCase()}">Grade ${p.grade}</span></td>
+                      <td>${AgriUI.formatDate(p.availableFrom)}</td>
+                      <td>${AgriUI.statusBadge(p.status)}</td>
+                      <td>
+                        <div style="display:flex; gap:6px;">
+                          <button type="button" class="btn btn-outline btn-sm btn-edit" data-id="${p.id}" style="padding:4px 10px; font-size:0.8rem;">
+                            ✎ Edit
+                          </button>
+                          <button type="button" class="btn btn-outline btn-sm btn-deact" data-id="${p.id}" style="padding:4px 10px; font-size:0.8rem; color:var(--danger); border-color:#ffcdd2;">
+                            ✕ Remove
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+
+          // Edit handlers
+          tableCont.querySelectorAll('.btn-edit').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const p = productsList.find(x => x.id === btn.dataset.id);
+              if (p) openEditModal(p);
+            });
+          });
+
+          // Deactivate handlers
+          tableCont.querySelectorAll('.btn-deact').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              const p = productsList.find(x => x.id === btn.dataset.id);
+              if (!p) return;
+              if (confirm(`Are you sure you want to deactivate "${p.name}"?`)) {
+                try {
+                  await AgriGo.api.del(`/products/${p.id}`);
+                  AgriUI.toast(`"${p.name}" deactivated successfully`, 'info');
+                  loadFarmerProducts();
+                } catch (e) {
+                  AgriUI.toast(e.message, 'error');
+                }
+              }
+            });
+          });
+
+        } catch (err) {
+          errBox.style.display = 'block';
+          AgriUI.renderError(errBox, err.message || 'Failed to load produce inventory.', loadFarmerProducts);
+          tableCont.innerHTML = '';
+        }
+      }
+
+      function openEditModal(p) {
+        const modalHtml = `
+          <form id="edit-product-form" style="display:flex; flex-direction:column; gap:14px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="edit-name">Produce Name</label>
+              <input type="text" id="edit-name" class="form-control" value="${AgriUI.escapeHtml(p.name)}" required>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" for="edit-category">Category</label>
+                <select id="edit-category" class="form-control">
+                  <option value="grains" ${p.category === 'grains' ? 'selected' : ''}>Grains</option>
+                  <option value="vegetables" ${p.category === 'vegetables' ? 'selected' : ''}>Vegetables</option>
+                  <option value="pulses" ${p.category === 'pulses' ? 'selected' : ''}>Pulses</option>
+                  <option value="oilseeds" ${p.category === 'oilseeds' ? 'selected' : ''}>Oilseeds</option>
+                  <option value="fruits" ${p.category === 'fruits' ? 'selected' : ''}>Fruits</option>
+                  <option value="other" ${p.category === 'other' ? 'selected' : ''}>Other</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" for="edit-grade">Grade</label>
+                <select id="edit-grade" class="form-control">
+                  <option value="A" ${p.grade === 'A' ? 'selected' : ''}>Grade A</option>
+                  <option value="B" ${p.grade === 'B' ? 'selected' : ''}>Grade B</option>
+                  <option value="C" ${p.grade === 'C' ? 'selected' : ''}>Grade C</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" for="edit-quantity">Available Quantity (kg)</label>
+                <input type="number" id="edit-quantity" class="form-control" value="${p.quantityKg}" min="0" required>
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" for="edit-price">Price (₹ per kg)</label>
+                <input type="number" id="edit-price" class="form-control" value="${p.pricePerKg}" step="0.5" min="1" required>
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="edit-date">Harvest Available From Date</label>
+              <input type="date" id="edit-date" class="form-control" value="${p.availableFrom || ''}" required>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="edit-desc">Description / Notes</label>
+              <textarea id="edit-desc" class="form-control" rows="3">${AgriUI.escapeHtml(p.description || '')}</textarea>
+            </div>
+          </form>
+        `;
+
+        AgriUI.openModal({
+          title: `Edit Listing — ${p.name}`,
+          contentHtml: modalHtml,
+          buttons: [
+            { label: 'Cancel', className: 'btn-secondary', onClick: (close) => close() },
+            {
+              label: 'Save Changes',
+              className: 'btn-primary',
+              onClick: async (close) => {
+                const name = document.getElementById('edit-name').value.trim();
+                const category = document.getElementById('edit-category').value;
+                const grade = document.getElementById('edit-grade').value;
+                const quantityKg = Number(document.getElementById('edit-quantity').value);
+                const pricePerKg = Number(document.getElementById('edit-price').value);
+                const availableFrom = document.getElementById('edit-date').value;
+                const description = document.getElementById('edit-desc').value.trim();
+
+                if (!name || !availableFrom || quantityKg < 0 || pricePerKg <= 0) {
+                  AgriUI.toast('Please fill in all required fields accurately.', 'warning');
+                  return;
+                }
+
+                try {
+                  await AgriGo.api.put(`/products/${p.id}`, {
+                    name,
+                    category,
+                    grade,
+                    quantityKg,
+                    pricePerKg,
+                    availableFrom,
+                    description,
+                    imageUrl: p.imageUrl,
+                    prevQuantityKg: p.quantityKg,
+                  });
+                  AgriUI.toast(`Updated ${name} successfully!`, 'success');
+                  close();
+                  loadFarmerProducts();
+                } catch (err) {
+                  AgriUI.toast(err.message, 'error');
+                }
+              },
+            },
+          ],
+        });
+      }
+
+      loadFarmerProducts();
+    });
+  </script>
+</body>
+</html>

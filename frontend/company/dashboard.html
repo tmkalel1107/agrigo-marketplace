@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Company Procurement Dashboard | AgriGo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/index.css">
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+
+  <div class="app-layout">
+    <aside id="app-sidebar"></aside>
+    
+    <div class="app-main">
+      <header id="app-topbar"></header>
+      
+      <main class="app-content">
+        <!-- Welcome banner -->
+        <div style="background: linear-gradient(135deg, #214625 0%, #315C32 100%); color:white; padding:28px 32px; border-radius:var(--radius-md); margin-bottom:28px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+          <div>
+            <span style="font-size:0.85rem; text-transform:uppercase; letter-spacing:1px; color:#D2E3CD; font-weight:600;">Enterprise Supply Aggregation</span>
+            <h2 id="welcome-heading" style="color:white; font-size:1.8rem; margin:4px 0 6px;">Enterprise Procurement</h2>
+            <p style="color:#EAF2E4; font-size:0.95rem; max-width:560px;">Post large-tonnage requirements and let AgriGo's intelligent engine pool matching supply from multiple verified farmers.</p>
+          </div>
+          <a href="/company/post-requirement.html" class="btn btn-secondary" style="background:#EAF2E4; color:#214625; font-weight:700;">
+            ⚡ Post Bulk Requirement
+          </a>
+        </div>
+
+        <div id="dashboard-error-container" style="display:none; margin-bottom:24px;"></div>
+
+        <!-- Quick Stats Grid -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:20px; margin-bottom:28px;">
+          <div class="stat-card">
+            <div class="stat-icon">📋</div>
+            <div class="stat-content">
+              <span class="stat-label">Active Requirements</span>
+              <span class="stat-value" id="stat-reqs">...</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">⚡</div>
+            <div class="stat-content">
+              <span class="stat-label">Supply Matched</span>
+              <span class="stat-value" id="stat-matched">...</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">📦</div>
+            <div class="stat-content">
+              <span class="stat-label">Bulk Orders</span>
+              <span class="stat-value" id="stat-orders">...</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">🏢</div>
+            <div class="stat-content">
+              <span class="stat-label">GST Status</span>
+              <span class="stat-value" style="font-size:1rem; font-family:var(--font-sans); color:var(--success);">✓ Verified</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Requirements List & Matched Plans -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(360px, 1fr)); gap:24px;">
+          
+          <div class="card">
+            <div class="card-header">
+              <h3 style="font-size:1.2rem;">Bulk Requirements</h3>
+              <a href="/company/requirements.html" class="btn btn-outline btn-sm">View All</a>
+            </div>
+            <div id="reqs-container"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 style="font-size:1.2rem;">Recent Bulk Orders</h3>
+              <a href="/company/orders.html" class="btn btn-outline btn-sm">Manage Orders</a>
+            </div>
+            <div id="bulk-orders-container"></div>
+          </div>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/shell.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      AgriShell.mount({ role: 'company', active: 'dashboard', title: 'Company Dashboard' });
+
+      const user = AgriGo.Auth.user;
+      if (user) {
+        document.getElementById('welcome-heading').textContent = `Welcome, ${user.firstName}!`;
+      }
+
+      const rCont = document.getElementById('reqs-container');
+      const bCont = document.getElementById('bulk-orders-container');
+      const errBox = document.getElementById('dashboard-error-container');
+
+      async function loadCompanyDashboard() {
+        AgriUI.renderLoading(rCont, 'Loading bulk requirements...');
+        AgriUI.renderLoading(bCont, 'Loading bulk orders...');
+        errBox.style.display = 'none';
+
+        try {
+          const [reqRes, orderRes] = await Promise.all([
+            AgriGo.api.get('/requirements'),
+            AgriGo.api.get('/orders')
+          ]);
+
+          const requirements = reqRes.requirements || [];
+          const orders = orderRes.orders || [];
+
+          document.getElementById('stat-reqs').textContent = requirements.filter(r => r.status === 'open').length;
+          document.getElementById('stat-matched').textContent = requirements.filter(r => r.status === 'confirmed' || r.status === 'fulfilled').length;
+          document.getElementById('stat-orders').textContent = orders.length;
+
+          // Render requirements
+          if (!requirements.length) {
+            AgriUI.renderEmpty(rCont, 'No bulk requirements yet', 'Post a requirement (e.g. 300 Tonnes Wheat) to test multi-farmer matching.', '<a href="/company/post-requirement.html" class="btn btn-primary btn-sm" style="margin-top:10px;">⚡ Post Requirement</a>');
+          } else {
+            rCont.innerHTML = `
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Commodity</th>
+                      <th>Needed</th>
+                      <th>Deadline</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${requirements.slice(0, 4).map(r => `
+                      <tr>
+                        <td><strong>${AgriUI.escapeHtml(r.productName)}</strong></td>
+                        <td>${AgriUI.formatQty(r.quantityKg)}</td>
+                        <td>${AgriUI.formatDate(r.neededBy)}</td>
+                        <td>${AgriUI.statusBadge(r.status)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `;
+          }
+
+          // Render bulk orders
+          if (!orders.length) {
+            AgriUI.renderEmpty(bCont, 'No bulk orders yet', 'Confirm matched farmer plans to generate pooled bulk purchase orders.');
+          } else {
+            bCont.innerHTML = `
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Order #</th>
+                      <th>Total Amount</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${orders.slice(0, 4).map(o => `
+                      <tr>
+                        <td><strong>#${o._id ? o._id.slice(-6).toUpperCase() : o.id}</strong></td>
+                        <td>${AgriUI.formatINR(o.totalAmount)}</td>
+                        <td>${AgriUI.statusBadge(o.status)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `;
+          }
+
+        } catch (err) {
+          errBox.style.display = 'block';
+          AgriUI.renderError(errBox, err.message || 'Failed to load company dashboard data.', loadCompanyDashboard);
+          rCont.innerHTML = '';
+          bCont.innerHTML = '';
+        }
+      }
+
+      loadCompanyDashboard();
+    });
+  </script>
+</body>
+</html>

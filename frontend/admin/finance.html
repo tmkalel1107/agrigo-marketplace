@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Finance & Settlements | AgriGo Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/index.css">
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <style>
+    .finance-tab {
+      padding: 10px 18px;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .finance-tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    .modal-card {
+      background: #fff;
+      border-radius: var(--radius-lg, 12px);
+      width: 90%;
+      max-width: 520px;
+      padding: 24px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-layout">
+    <aside id="app-sidebar"></aside>
+
+    <div class="app-main">
+      <header id="app-topbar"></header>
+
+      <main class="app-content">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:24px; flex-wrap:wrap; gap:16px;">
+          <div>
+            <h1 style="font-size:1.8rem; margin:0 0 6px;">Finance & Settlement Administration</h1>
+            <p style="color:var(--muted); margin:0; font-size:0.95rem;">
+              Authoritative financial ledger, gateway payment reconciliation, customer refunds, and farmer payouts.
+            </p>
+          </div>
+          <button id="btn-open-create-payout" class="btn btn-primary" style="display:flex; align-items:center; gap:8px;">
+            <span>➕</span> Create Payout Batch
+          </button>
+        </div>
+
+        <div id="error-container" style="display:none; margin-bottom:20px;"></div>
+
+        <!-- Metric KPI Cards -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:16px; margin-bottom:28px;">
+          <div class="stat-card">
+            <div class="stat-icon">💳</div>
+            <div class="stat-content">
+              <span class="stat-label">Total Inflow (Captured)</span>
+              <span class="stat-value" id="kpi-captured" style="color:var(--success);">₹0.00</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">↩️</div>
+            <div class="stat-content">
+              <span class="stat-label">Processed Refunds</span>
+              <span class="stat-value" id="kpi-refunded" style="color:var(--danger);">₹0.00</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">📈</div>
+            <div class="stat-content">
+              <span class="stat-label">Net Platform Revenue</span>
+              <span class="stat-value" id="kpi-net-rev" style="font-weight:700; color:var(--dark-green);">₹0.00</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">⏳</div>
+            <div class="stat-content">
+              <span class="stat-label">Farmer Payable Balance</span>
+              <span class="stat-value" id="kpi-payable" style="color:var(--primary);">₹0.00</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">🏦</div>
+            <div class="stat-content">
+              <span class="stat-label">Total Paid Out (Bank)</span>
+              <span class="stat-value" id="kpi-paidout">₹0.00</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">💼</div>
+            <div class="stat-content">
+              <span class="stat-label">Platform Fee Retained</span>
+              <span class="stat-value" id="kpi-fee">₹0.00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabbed Container -->
+        <div class="card" style="padding:0; overflow:hidden;">
+          <div style="display:flex; border-bottom:1px solid var(--border); padding:0 16px; background:#fafafa;">
+            <button class="finance-tab active" data-tab="payments">Gateway Payments</button>
+            <button class="finance-tab" data-tab="refunds">Refunds & Exceptions</button>
+            <button class="finance-tab" data-tab="payouts">Farmer Bank Payouts</button>
+            <button class="finance-tab" data-tab="ledger">Farmer Ledger Lines</button>
+          </div>
+
+          <div id="tab-content" style="padding:20px;"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Settle Payout Modal -->
+  <div id="modal-settle-payout" class="modal-overlay" style="display:none;">
+    <div class="modal-card">
+      <h3 style="margin-top:0;">Record Bank Transfer / Payout</h3>
+      <p style="font-size:0.9rem; color:var(--muted); margin-bottom:16px;">
+        Enter the Bank UTR reference number to finalize this payout as paid, or mark it as failed to return funds to the farmer's payable balance.
+      </p>
+      <input type="hidden" id="settle-payout-id">
+      
+      <div style="margin-bottom:14px;">
+        <label style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:4px;">Action</label>
+        <select id="settle-action" class="form-control" style="width:100%; padding:8px;">
+          <option value="paid">Mark as Paid (Disbursed)</option>
+          <option value="failed">Mark as Failed (Refund back to ledger)</option>
+        </select>
+      </div>
+
+      <div id="utr-group" style="margin-bottom:14px;">
+        <label style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:4px;">Bank UTR / Transaction Ref *</label>
+        <input type="text" id="settle-utr" class="form-control" placeholder="e.g. UTR1234567890" style="width:100%; padding:8px;">
+      </div>
+
+      <div style="margin-bottom:20px;">
+        <label style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:4px;">Internal Note (Optional)</label>
+        <input type="text" id="settle-note" class="form-control" placeholder="Transfer notes..." style="width:100%; padding:8px;">
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button id="btn-cancel-settle" class="btn btn-secondary">Cancel</button>
+        <button id="btn-confirm-settle" class="btn btn-primary">Confirm Settlement</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Payout Modal -->
+  <div id="modal-create-payout" class="modal-overlay" style="display:none;">
+    <div class="modal-card" style="max-width:600px;">
+      <h3 style="margin-top:0;">Create Farmer Payout Batch</h3>
+      <p style="font-size:0.9rem; color:var(--muted); margin-bottom:16px;">
+        Select an eligible farmer and their matured payable ledger lines to disburse via bank transfer.
+      </p>
+
+      <div style="margin-bottom:14px;">
+        <label style="display:block; font-size:0.85rem; font-weight:600; margin-bottom:4px;">Select Farmer</label>
+        <select id="create-payout-farmer" class="form-control" style="width:100%; padding:8px;">
+          <option value="">-- Choose a farmer --</option>
+        </select>
+      </div>
+
+      <div id="farmer-payable-entries-container" style="max-height:220px; overflow-y:auto; border:1px solid var(--border); border-radius:6px; padding:10px; margin-bottom:16px; display:none;">
+        <div id="payable-entries-list"></div>
+      </div>
+
+      <div style="margin-bottom:16px; display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:0.9rem; font-weight:600;">Selected Total:</span>
+        <span id="create-payout-total" style="font-size:1.1rem; font-weight:700; color:var(--dark-green);">₹0.00</span>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button id="btn-cancel-create-payout" class="btn btn-secondary">Cancel</button>
+        <button id="btn-confirm-create-payout" class="btn btn-primary" disabled>Create Payout Batch</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/shell.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      AgriShell.mount({ role: 'admin', active: 'finance', title: 'Finance & Settlements' });
+
+      let currentTab = 'payments';
+      const contentEl = document.getElementById('tab-content');
+      const errBox = document.getElementById('error-container');
+
+      // Modals
+      const settleModal = document.getElementById('modal-settle-payout');
+      const createPayoutModal = document.getElementById('modal-create-payout');
+
+      async function loadSummary() {
+        try {
+          const res = await AgriGo.api.get('/admin/finance/summary');
+          const s = res.summary || {};
+          document.getElementById('kpi-captured').textContent = AgriUI.formatINR(s.capturedRupees || 0);
+          document.getElementById('kpi-refunded').textContent = AgriUI.formatINR(s.refundedRupees || 0);
+          document.getElementById('kpi-net-rev').textContent = AgriUI.formatINR(s.netRevenueRupees || 0);
+          document.getElementById('kpi-payable').textContent = AgriUI.formatINR(s.farmerPayableRupees || 0);
+          document.getElementById('kpi-paidout').textContent = AgriUI.formatINR(s.paidOutRupees || 0);
+          document.getElementById('kpi-fee').textContent = AgriUI.formatINR(s.platformFeeEarnedRupees || 0);
+        } catch (e) {
+          console.error('Summary error:', e);
+        }
+      }
+
+      async function renderTab(tab) {
+        currentTab = tab;
+        AgriUI.renderLoading(contentEl, `Loading ${tab}...`);
+        errBox.style.display = 'none';
+
+        try {
+          if (tab === 'payments') {
+            const res = await AgriGo.api.get('/admin/payments');
+            const payments = res.payments || [];
+            if (!payments.length) {
+              AgriUI.renderEmpty(contentEl, 'No payments recorded', 'Captured payments will appear here.');
+              return;
+            }
+            contentEl.innerHTML = `
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Gateway Order ID</th>
+                      <th>Gateway Payment ID</th>
+                      <th>Buyer</th>
+                      <th>Amount</th>
+                      <th>Method</th>
+                      <th>Status</th>
+                      <th>Date</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${payments.map(p => {
+                      const bClass = p.status === 'captured' ? 'badge-delivered' : (p.status === 'authorized' ? 'badge-confirmed' : 'badge-cancelled');
+                      return `
+                        <tr>
+                          <td><code>${AgriUI.escapeHtml(p.gatewayOrderId)}</code></td>
+                          <td><code>${p.gatewayPaymentId ? AgriUI.escapeHtml(p.gatewayPaymentId) : '—'}</code></td>
+                          <td>${AgriUI.escapeHtml(p.buyerName || 'Buyer')}</td>
+                          <td style="font-weight:700;">${AgriUI.formatINR(p.amountRupees)}</td>
+                          <td>${p.method || 'gateway'}</td>
+                          <td><span class="badge ${bClass}">${p.status.toUpperCase()}</span></td>
+                          <td style="font-size:0.85rem; color:var(--muted);">${new Date(p.createdAt).toLocaleDateString()}</td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `;
+          } else if (tab === 'refunds') {
+            const res = await AgriGo.api.get('/admin/refunds');
+            const refunds = res.refunds || [];
+            if (!refunds.length) {
+              AgriUI.renderEmpty(contentEl, 'No refunds recorded', 'Customer returns and late payment refunds will appear here.');
+              return;
+            }
+            contentEl.innerHTML = `
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Refund ID</th>
+                      <th>Order #</th>
+                      <th>Amount</th>
+                      <th>Reason</th>
+                      <th>Status</th>
+                      <th>Gateway Refund ID</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${refunds.map(r => {
+                      const bClass = r.status === 'processed' ? 'badge-delivered' : (r.status === 'processing' ? 'badge-pending' : 'badge-cancelled');
+                      return `
+                        <tr>
+                          <td><strong>#${r.id.slice(-6).toUpperCase()}</strong></td>
+                          <td>${r.orderId ? `<strong>#${r.orderId.slice(-6).toUpperCase()}</strong>` : '—'}</td>
+                          <td style="font-weight:700; color:var(--danger);">${AgriUI.formatINR(r.amountRupees)}</td>
+                          <td>${AgriUI.escapeHtml(r.reason || 'refund')}</td>
+                          <td><span class="badge ${bClass}">${r.status.toUpperCase()}</span></td>
+                          <td><code>${r.gatewayRefundId ? AgriUI.escapeHtml(r.gatewayRefundId) : '—'}</code></td>
+                          <td>
+                            ${r.status === 'failed' ? `<button class="btn btn-sm btn-outline btn-retry-refund" data-id="${r.id}">Retry</button>` : '—'}
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `;
+
+            document.querySelectorAll('.btn-retry-refund').forEach(btn => {
+              btn.addEventListener('click', async (e) => {
+                const id = e.target.getAttribute('data-id');
+                try {
+                  await AgriGo.api.post(`/admin/refunds/${id}/retry`, {});
+                  AgriUI.toast('Refund retried successfully', 'success');
+                  renderTab('refunds');
+                  loadSummary();
+                } catch (err) {
+                  alert(err.message || 'Retry failed');
+                }
+              });
+            });
+
+          } else if (tab === 'payouts') {
+            const res = await AgriGo.api.get('/admin/payouts');
+            const payouts = res.payouts || [];
+            if (!payouts.length) {
+              AgriUI.renderEmpty(contentEl, 'No farmer payouts created', 'Click "Create Payout Batch" to disburse payable balances to farmers.');
+              return;
+            }
+            contentEl.innerHTML = `
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Batch ID</th>
+                      <th>Farmer</th>
+                      <th>Amount</th>
+                      <th>Bank UTR Ref</th>
+                      <th>Status</th>
+                      <th>Lines</th>
+                      <th>Date</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${payouts.map(p => {
+                      const bClass = p.status === 'paid' ? 'badge-delivered' : (p.status === 'processing' ? 'badge-pending' : 'badge-cancelled');
+                      return `
+                        <tr>
+                          <td><strong>#${p.id.slice(-6).toUpperCase()}</strong></td>
+                          <td>${AgriUI.escapeHtml(p.farmerName || 'Farmer')}</td>
+                          <td style="font-weight:700; color:var(--dark-green);">${AgriUI.formatINR(p.amountRupees)}</td>
+                          <td><code>${p.utr ? AgriUI.escapeHtml(p.utr) : '—'}</code></td>
+                          <td><span class="badge ${bClass}">${p.status.toUpperCase()}</span></td>
+                          <td>${p.entriesCount}</td>
+                          <td style="font-size:0.85rem; color:var(--muted);">${new Date(p.createdAt).toLocaleDateString()}</td>
+                          <td>
+                            ${p.status === 'processing' ? `<button class="btn btn-sm btn-primary btn-settle" data-id="${p.id}" data-amount="${p.amountRupees}">Record UTR</button>` : '—'}
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `;
+
+            document.querySelectorAll('.btn-settle').forEach(btn => {
+              btn.addEventListener('click', (e) => {
+                document.getElementById('settle-payout-id').value = e.target.getAttribute('data-id');
+                document.getElementById('settle-utr').value = '';
+                document.getElementById('settle-note').value = '';
+                settleModal.style.display = 'flex';
+              });
+            });
+
+          } else if (tab === 'ledger') {
+            const res = await AgriGo.api.get('/admin/ledger');
+            const entries = res.entries || [];
+            if (!entries.length) {
+              AgriUI.renderEmpty(contentEl, 'No ledger entries recorded', 'All sale and fee events will generate journal entries here.');
+              return;
+            }
+            contentEl.innerHTML = `
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Type</th>
+                      <th>Farmer</th>
+                      <th>Order #</th>
+                      <th>Amount</th>
+                      <th>Hold Until</th>
+                      <th>Status</th>
+                      <th>Date</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${entries.map(e => {
+                      const isNegative = e.amountPaise < 0;
+                      const signColor = isNegative ? 'color:var(--danger);' : 'color:var(--success);';
+                      const bClass = e.status === 'paid_out' ? 'badge-delivered' : (e.status === 'payable' ? 'badge-confirmed' : 'badge-pending');
+                      return `
+                        <tr>
+                          <td><span class="badge badge-confirmed">${e.type.toUpperCase()}</span></td>
+                          <td>${AgriUI.escapeHtml(e.farmerName || 'Farmer')}</td>
+                          <td>${e.orderId ? `<strong>#${e.orderId.slice(-6).toUpperCase()}</strong>` : '—'}</td>
+                          <td style="font-weight:700; ${signColor}">${isNegative ? '-' : '+'}${AgriUI.formatINR(Math.abs(e.amountRupees))}</td>
+                          <td style="font-size:0.85rem; color:var(--muted);">${e.availableAt ? new Date(e.availableAt).toLocaleDateString() : '—'}</td>
+                          <td><span class="badge ${bClass}">${e.status.toUpperCase()}</span></td>
+                          <td style="font-size:0.85rem; color:var(--muted);">${new Date(e.createdAt).toLocaleDateString()}</td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `;
+          }
+        } catch (err) {
+          errBox.style.display = 'block';
+          AgriUI.renderError(errBox, err.message || `Failed to load ${tab}`, () => renderTab(tab));
+        }
+      }
+
+      // Tab clicks
+      document.querySelectorAll('.finance-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.finance-tab').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          renderTab(btn.getAttribute('data-tab'));
+        });
+      });
+
+      // Settle Payout Actions
+      document.getElementById('btn-cancel-settle').addEventListener('click', () => {
+        settleModal.style.display = 'none';
+      });
+
+      document.getElementById('settle-action').addEventListener('change', (e) => {
+        document.getElementById('utr-group').style.display = e.target.value === 'paid' ? 'block' : 'none';
+      });
+
+      document.getElementById('btn-confirm-settle').addEventListener('click', async () => {
+        const id = document.getElementById('settle-payout-id').value;
+        const status = document.getElementById('settle-action').value;
+        const utr = document.getElementById('settle-utr').value.trim();
+        const note = document.getElementById('settle-note').value.trim();
+
+        if (status === 'paid' && !utr) {
+          alert('Please enter a valid Bank UTR number to mark payout as paid.');
+          return;
+        }
+
+        try {
+          await AgriGo.api.patch(`/admin/payouts/${id}`, { status, utr, note });
+          settleModal.style.display = 'none';
+          AgriUI.toast(`Payout marked as ${status}`, 'success');
+          renderTab('payouts');
+          loadSummary();
+        } catch (e) {
+          alert(e.message || 'Failed to update payout');
+        }
+      });
+
+      // Create Payout Modal logic
+      document.getElementById('btn-open-create-payout').addEventListener('click', async () => {
+        const farmerSelect = document.getElementById('create-payout-farmer');
+        farmerSelect.innerHTML = '<option value="">Loading farmers...</option>';
+        createPayoutModal.style.display = 'flex';
+        document.getElementById('farmer-payable-entries-container').style.display = 'none';
+        document.getElementById('btn-confirm-create-payout').disabled = true;
+
+        try {
+          const res = await AgriGo.api.get('/admin/ledger?status=payable');
+          const entries = res.entries || [];
+          const farmersMap = new Map();
+          entries.forEach(e => {
+            if (!farmersMap.has(e.farmerId)) {
+              farmersMap.set(e.farmerId, { name: e.farmerName, count: 0, totalPaise: 0 });
+            }
+            const f = farmersMap.get(e.farmerId);
+            f.count += 1;
+            f.totalPaise += e.amountPaise;
+          });
+
+          farmerSelect.innerHTML = '<option value="">-- Choose a farmer --</option>' + 
+            Array.from(farmersMap.entries()).map(([fId, data]) => `
+              <option value="${fId}">${AgriUI.escapeHtml(data.name)} (${data.count} entries, ${AgriUI.formatINR(data.totalPaise / 100)})</option>
+            `).join('');
+
+          farmerSelect.onchange = async () => {
+            const selectedFarmerId = farmerSelect.value;
+            if (!selectedFarmerId) {
+              document.getElementById('farmer-payable-entries-container').style.display = 'none';
+              document.getElementById('btn-confirm-create-payout').disabled = true;
+              return;
+            }
+
+            const farmerEntries = entries.filter(e => e.farmerId === selectedFarmerId && !e.payoutId);
+            const listEl = document.getElementById('payable-entries-list');
+            listEl.innerHTML = farmerEntries.map(e => `
+              <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #eee;">
+                <label style="display:flex; align-items:center; gap:8px; font-size:0.9rem;">
+                  <input type="checkbox" class="entry-check" value="${e.id}" data-paise="${e.amountPaise}" checked>
+                  <span>Order #${e.orderId ? e.orderId.slice(-6).toUpperCase() : '—'} (${e.type})</span>
+                </label>
+                <strong style="color:var(--dark-green);">${AgriUI.formatINR(e.amountRupees)}</strong>
+              </div>
+            `).join('');
+
+            document.getElementById('farmer-payable-entries-container').style.display = 'block';
+
+            function updateTotal() {
+              const checked = Array.from(document.querySelectorAll('.entry-check:checked'));
+              const sumPaise = checked.reduce((sum, cb) => sum + Number(cb.getAttribute('data-paise') || 0), 0);
+              document.getElementById('create-payout-total').textContent = AgriUI.formatINR(sumPaise / 100);
+              document.getElementById('btn-confirm-create-payout').disabled = checked.length === 0 || sumPaise <= 0;
+            }
+
+            document.querySelectorAll('.entry-check').forEach(cb => cb.addEventListener('change', updateTotal));
+            updateTotal();
+          };
+
+        } catch (e) {
+          alert('Failed to load eligible farmers');
+        }
+      });
+
+      document.getElementById('btn-cancel-create-payout').addEventListener('click', () => {
+        createPayoutModal.style.display = 'none';
+      });
+
+      document.getElementById('btn-confirm-create-payout').addEventListener('click', async () => {
+        const farmerId = document.getElementById('create-payout-farmer').value;
+        const entryIds = Array.from(document.querySelectorAll('.entry-check:checked')).map(cb => cb.value);
+
+        try {
+          await AgriGo.api.post('/admin/payouts', { farmerId, entryIds, note: 'Admin created payout' });
+          createPayoutModal.style.display = 'none';
+          AgriUI.toast('Payout batch created', 'success');
+          renderTab('payouts');
+          loadSummary();
+        } catch (e) {
+          alert(e.message || 'Failed to create payout');
+        }
+      });
+
+      // Initial load
+      loadSummary();
+      renderTab('payments');
+    });
+  </script>
+</body>
+</html>

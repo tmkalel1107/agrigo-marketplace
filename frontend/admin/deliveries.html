@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Logistics & Delivery Dispatch | AgriGo Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/index.css">
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <style>
+    .filter-tab {
+      padding: 8px 16px;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .filter-tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    .delivery-card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+    .delivery-card.unassigned-urgent {
+      border-left: 4px solid var(--error);
+      background: #FFFBFB;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-layout">
+    <aside id="app-sidebar"></aside>
+
+    <div class="app-main">
+      <header id="app-topbar"></header>
+
+      <main class="app-content">
+        <!-- Header -->
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:20px;">
+          <div>
+            <h1 style="font-size:1.8rem; margin:0 0 6px;">Logistics & Multi-Leg Dispatch</h1>
+            <p style="color:var(--text-secondary); margin:0; font-size:0.95rem;">
+              Coordinate 3PL carriers, vehicle assignments, pickup scheduling, and real-time delivery handoffs.
+            </p>
+          </div>
+          <a href="/admin/logistics.html" class="btn btn-outline btn-sm">🏢 Manage 3PL Partners</a>
+        </div>
+
+        <div style="background:#EAF2E4; border:1px solid #D2E3CD; border-radius:var(--radius-sm); padding:12px 16px; margin-bottom:20px; font-size:0.88rem; color:#214625;">
+          ℹ️ <strong>Dispatch Control:</strong> In this operational portal, the administrator records route updates, driver assignments, and milestone handoffs reported by contracted logistics partners.
+        </div>
+
+        <!-- Metrics Strip -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:18px; margin-bottom:24px;">
+          <div class="stat-card">
+            <div class="stat-icon">🚚</div>
+            <div class="stat-content">
+              <span class="stat-label">Total Delivery Legs</span>
+              <span class="stat-value" id="metric-total">0</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">⚠️</div>
+            <div class="stat-content">
+              <span class="stat-label">Pending Assignment</span>
+              <span class="stat-value" id="metric-pending" style="color:var(--error);">0</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">🛣️</div>
+            <div class="stat-content">
+              <span class="stat-label">In Transit</span>
+              <span class="stat-value" id="metric-transit">0</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">✅</div>
+            <div class="stat-content">
+              <span class="stat-label">Delivered</span>
+              <span class="stat-value" id="metric-delivered">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filters Strip -->
+        <div class="card" style="margin-bottom:20px; padding:12px 20px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div style="display:flex; gap:8px;" id="tabs-container">
+              <button type="button" class="filter-tab active" data-filter="all">All Legs</button>
+              <button type="button" class="filter-tab" data-filter="pending">Pending Assignment</button>
+              <button type="button" class="filter-tab" data-filter="assigned">Assigned / Scheduled</button>
+              <button type="button" class="filter-tab" data-filter="in_transit">In Transit</button>
+              <button type="button" class="filter-tab" data-filter="delivered">Delivered</button>
+            </div>
+            <div style="min-width:260px;">
+              <input type="text" id="deliv-search" class="form-input" style="padding:6px 12px; font-size:0.9rem;" placeholder="🔍 Search by Order ID, farmer or carrier...">
+            </div>
+          </div>
+        </div>
+
+        <div id="deliv-error-container" style="display:none; margin-bottom:20px;"></div>
+
+        <!-- Deliveries List -->
+        <div id="deliveries-container"></div>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Assign Provider Modal -->
+  <div class="modal" id="assign-modal" role="dialog" aria-modal="true" aria-labelledby="assign-modal-title">
+    <div class="modal-card" style="max-width:520px;">
+      <div class="modal-header">
+        <h3 id="assign-modal-title" style="margin:0; font-size:1.2rem;">Assign 3PL Logistics Carrier</h3>
+        <button type="button" class="modal-close" id="btn-close-assign">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="assign-form">
+          <input type="hidden" id="assign-delivery-id">
+          
+          <div class="form-group" style="margin-bottom:16px;">
+            <label style="display:block; font-weight:600; font-size:0.9rem; margin-bottom:6px;">Logistics Partner *</label>
+            <select id="assign-provider" class="form-input" required>
+              <option value="">Select a verified logistics provider...</option>
+            </select>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:16px;">
+            <div class="form-group">
+              <label style="display:block; font-weight:600; font-size:0.9rem; margin-bottom:6px;">Vehicle / Truck Type</label>
+              <input type="text" id="assign-vehicle" class="form-input" placeholder="e.g. Tata Ace 1.5T / MH-12-AB-1234">
+            </div>
+            <div class="form-group">
+              <label style="display:block; font-weight:600; font-size:0.9rem; margin-bottom:6px;">Driver Name</label>
+              <input type="text" id="assign-driver-name" class="form-input" placeholder="e.g. Rajesh Shinde">
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:16px;">
+            <label style="display:block; font-weight:600; font-size:0.9rem; margin-bottom:6px;">Driver Contact (10 digits)</label>
+            <input type="tel" id="assign-driver-phone" class="form-input" placeholder="e.g. 9876543210" pattern="[0-9]{10}">
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:24px;">
+            <div class="form-group">
+              <label style="display:block; font-weight:600; font-size:0.9rem; margin-bottom:6px;">Pickup Date</label>
+              <input type="date" id="assign-pickup-date" class="form-input">
+            </div>
+            <div class="form-group">
+              <label style="display:block; font-weight:600; font-size:0.9rem; margin-bottom:6px;">Expected Delivery Date</label>
+              <input type="date" id="assign-eta-date" class="form-input">
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end; gap:10px;">
+            <button type="button" class="btn btn-outline" id="btn-cancel-assign">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="btn-submit-assign">Confirm Assignment →</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Update Status Modal -->
+  <div class="modal" id="status-modal" role="dialog" aria-modal="true" aria-labelledby="status-modal-title">
+    <div class="modal-card" style="max-width:480px;">
+      <div class="modal-header">
+        <h3 id="status-modal-title" style="margin:0; font-size:1.2rem;">Update Delivery Status</h3>
+        <button type="button" class="modal-close" id="btn-close-status">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="status-form">
+          <input type="hidden" id="status-delivery-id">
+
+          <div class="form-group" style="margin-bottom:16px;">
+            <label style="display:block; font-weight:600; font-size:0.9rem; margin-bottom:6px;">Next Milestone Status *</label>
+            <select id="update-status-select" class="form-input" required>
+              <option value="assigned">Assigned</option>
+              <option value="pickup_scheduled">Pickup Scheduled</option>
+              <option value="picked_up">Picked Up from Farm</option>
+              <option value="in_transit">In Transit to Destination</option>
+              <option value="delivered">Delivered to Buyer (Triggers Rating)</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="margin-bottom:24px;">
+            <label style="display:block; font-weight:600; font-size:0.9rem; margin-bottom:6px;">Tracking Note / Location Update</label>
+            <textarea id="update-tracking-note" class="form-input" rows="3" placeholder="e.g. Produce inspected and loaded onto vehicle. Departed farm at 09:30 AM."></textarea>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end; gap:10px;">
+            <button type="button" class="btn btn-outline" id="btn-cancel-status">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="btn-submit-status">Record Status Update →</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/shell.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      AgriShell.mount({ role: 'admin', active: 'deliveries', title: 'Deliveries' });
+
+      const container = document.getElementById('deliveries-container');
+      const errBox = document.getElementById('deliv-error-container');
+      const searchInput = document.getElementById('deliv-search');
+      const tabs = document.querySelectorAll('.filter-tab');
+
+      // Modals
+      const assignModal = document.getElementById('assign-modal');
+      const assignForm = document.getElementById('assign-form');
+      const providerSelect = document.getElementById('assign-provider');
+
+      const statusModal = document.getElementById('status-modal');
+      const statusForm = document.getElementById('status-form');
+
+      let allDeliveries = [];
+      let allProviders = [];
+      let currentFilter = 'all';
+
+      async function loadDeliveries() {
+        AgriUI.renderLoading(container, 'Fetching logistics delivery legs...');
+        errBox.style.display = 'none';
+
+        try {
+          const [delivRes, provRes] = await Promise.all([
+            AgriGo.api.get('/deliveries'),
+            AgriGo.api.get('/admin/providers')
+          ]);
+
+          allDeliveries = delivRes.deliveries || [];
+          allProviders = provRes.providers || [];
+
+          // Populate provider select
+          providerSelect.innerHTML = '<option value="">Select a verified logistics provider...</option>' +
+            allProviders.map(p => {
+              const e = AgriUI.escapeHtml;
+              const pId = (p._id || p.id || '').toString();
+              return `<option value="${e(pId)}">${e(p.name)} (+91 ${e(p.contactPhone)})</option>`;
+            }).join('');
+
+          updateMetrics(allDeliveries);
+          renderList();
+        } catch (err) {
+          errBox.style.display = 'block';
+          AgriUI.renderError(errBox, err.message || 'Failed to fetch deliveries.');
+          container.innerHTML = '';
+        }
+      }
+
+      function updateMetrics(list) {
+        const pendingCount = list.filter(d => d.status === 'pending').length;
+        const transitCount = list.filter(d => ['pickup_scheduled', 'picked_up', 'in_transit'].includes(d.status)).length;
+        const deliveredCount = list.filter(d => d.status === 'delivered').length;
+
+        document.getElementById('metric-total').textContent = list.length;
+        document.getElementById('metric-pending').textContent = pendingCount;
+        document.getElementById('metric-transit').textContent = transitCount;
+        document.getElementById('metric-delivered').textContent = deliveredCount;
+      }
+
+      function filterDeliveries() {
+        const query = searchInput.value.toLowerCase().trim();
+
+        return allDeliveries.filter(d => {
+          if (currentFilter === 'pending' && d.status !== 'pending') return false;
+          if (currentFilter === 'assigned' && !['assigned', 'pickup_scheduled'].includes(d.status)) return false;
+          if (currentFilter === 'in_transit' && !['picked_up', 'in_transit'].includes(d.status)) return false;
+          if (currentFilter === 'delivered' && d.status !== 'delivered') return false;
+
+          if (query) {
+            const id = (d.id || d._id || '').toLowerCase();
+            const orderId = (d.order ? String(d.order) : '').toLowerCase();
+            const farmer = (d.farmerName || '').toLowerCase();
+            const carrier = (d.providerName || '').toLowerCase();
+            const dest = (d.deliveryAddress || '').toLowerCase();
+            return id.includes(query) || orderId.includes(query) || farmer.includes(query) || carrier.includes(query) || dest.includes(query);
+          }
+          return true;
+        });
+      }
+
+      function renderList() {
+        const filtered = filterDeliveries();
+
+        if (!filtered.length) {
+          AgriUI.renderEmpty(container, 'No deliveries found', 'No logistics legs match the selected filter.');
+          return;
+        }
+
+        const now = new Date();
+
+        const ALLOWED_TRANSITIONS = {
+          pending: ['assigned', 'cancelled'],
+          assigned: ['pickup_scheduled', 'picked_up', 'cancelled'],
+          pickup_scheduled: ['picked_up', 'cancelled'],
+          picked_up: ['in_transit', 'delivered', 'cancelled'],
+          in_transit: ['delivered', 'cancelled'],
+          delivered: [],
+          cancelled: [],
+        };
+
+        const STATUS_LABELS = {
+          assigned: 'Driver / Carrier Assigned',
+          pickup_scheduled: 'Pickup Scheduled at Farm',
+          picked_up: 'Picked Up from Farm',
+          in_transit: 'In Transit to Destination',
+          delivered: 'Delivered to Buyer (Triggers Rating)',
+          cancelled: 'Cancelled',
+        };
+
+        container.innerHTML = filtered.map(d => {
+          const e = AgriUI.escapeHtml;
+          const isPending = d.status === 'pending';
+          const isFinished = ['delivered', 'cancelled'].includes(d.status);
+          const createdAt = new Date(d.createdAt);
+          const isOldPending = isPending && (now - createdAt > 24 * 60 * 60 * 1000);
+          const shortOrder = d.order ? String(d.order).slice(-6).toUpperCase() : 'N/A';
+          const pickupLoc = d.pickupLocation || d.pickupAddress || 'Farm Location';
+          const deliveryLoc = d.deliveryLocation || d.deliveryAddress || 'Address on file';
+
+          return `
+            <div class="delivery-card ${isOldPending ? 'unassigned-urgent' : ''}">
+              <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:12px; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+                <div>
+                  <span style="font-weight:700; font-size:1.1rem; color:var(--text-primary);">Delivery Leg #${e(d.id.slice(-6).toUpperCase())}</span>
+                  <span style="font-size:0.85rem; color:var(--text-muted); margin-left:8px;">Order #${e(shortOrder)}</span>
+                  ${isOldPending ? '<span class="badge badge-pending" style="background:#FFF1F0; color:#CF1322; margin-left:6px;">⚠️ Pending > 24h</span>' : ''}
+                </div>
+                <div>
+                  ${AgriUI.statusBadge(d.status)}
+                </div>
+              </div>
+
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:16px; margin-bottom:14px;">
+                <div>
+                  <span style="font-size:0.75rem; text-transform:uppercase; color:var(--text-muted); display:block;">Pickup Origin (Farm)</span>
+                  <strong>👨‍🌾 ${e(d.farmerName || 'Farmer')}</strong>
+                  <div style="font-size:0.82rem; color:var(--text-secondary); margin-top:2px;">📍 ${e(pickupLoc)}</div>
+                </div>
+
+                <div>
+                  <span style="font-size:0.75rem; text-transform:uppercase; color:var(--text-muted); display:block;">Delivery Destination (Buyer)</span>
+                  <div style="font-size:0.85rem; color:var(--text-primary); margin-top:2px;">📍 ${e(deliveryLoc)}</div>
+                </div>
+
+                <div>
+                  <span style="font-size:0.75rem; text-transform:uppercase; color:var(--text-muted); display:block;">Carrier & Driver</span>
+                  <strong>🏢 ${e(d.providerName || 'Not Assigned Yet')}</strong>
+                  <div style="font-size:0.82rem; color:var(--text-secondary); margin-top:2px;">
+                    ${d.driverName ? `👤 ${e(d.driverName)} (+91 ${e(d.driverPhone || '-')})` : 'Driver pending'}
+                    ${d.vehicle ? ` • 🚚 ${e(d.vehicle)}` : ''}
+                  </div>
+                </div>
+
+                <div>
+                  <span style="font-size:0.75rem; text-transform:uppercase; color:var(--text-muted); display:block;">Timeline</span>
+                  <div style="font-size:0.82rem; color:var(--text-secondary);">
+                    📅 Pickup: <strong>${d.pickupDate ? AgriUI.formatDate(d.pickupDate) : 'TBD'}</strong><br>
+                    📅 ETA: <strong>${d.expectedDeliveryDate ? AgriUI.formatDate(d.expectedDeliveryDate) : 'Standard'}</strong>
+                  </div>
+                </div>
+              </div>
+
+              ${d.trackingNote ? `
+                <div style="background:var(--bg-surface); padding:8px 12px; border-radius:var(--radius-sm); font-size:0.85rem; color:var(--text-secondary); margin-bottom:12px;">
+                  💬 <strong>Tracking Note:</strong> ${e(d.trackingNote)}
+                </div>
+              ` : ''}
+
+              <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--border); padding-top:12px; flex-wrap:wrap; gap:10px;">
+                <div style="font-size:0.8rem; color:var(--text-muted);">
+                  Leg ID: <code>${e(d.id)}</code>
+                </div>
+                <div style="display:flex; gap:8px;">
+                  ${!isFinished ? `
+                    <button type="button" class="btn btn-outline btn-sm btn-open-assign" data-id="${e(d.id)}" style="font-weight:600;">
+                      🚚 ${d.providerName ? 'Re-Assign 3PL' : 'Assign 3PL Carrier'}
+                    </button>
+                    <button type="button" class="btn btn-primary btn-sm btn-open-status" data-id="${e(d.id)}" data-status="${e(d.status)}" data-note="${e(d.trackingNote || '')}">
+                      ⚡ Update Status
+                    </button>
+                  ` : `
+                    <span style="font-size:0.85rem; color:var(--text-muted);">Fulfillment Complete</span>
+                  `}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Bind modals
+        container.querySelectorAll('.btn-open-assign').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const dId = btn.getAttribute('data-id');
+            document.getElementById('assign-delivery-id').value = dId;
+            AgriUI.openModal(assignModal);
+          });
+        });
+
+        container.querySelectorAll('.btn-open-status').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const dId = btn.getAttribute('data-id');
+            const st = btn.getAttribute('data-status');
+            const note = btn.getAttribute('data-note') || '';
+
+            document.getElementById('status-delivery-id').value = dId;
+            const selectEl = document.getElementById('update-status-select');
+            const btnSubmitStatus = document.getElementById('btn-submit-status');
+            const allowed = ALLOWED_TRANSITIONS[st] || [];
+
+            if (allowed.length === 0) {
+              selectEl.innerHTML = `<option value="">No transitions available (${st})</option>`;
+              selectEl.disabled = true;
+              if (btnSubmitStatus) btnSubmitStatus.disabled = true;
+            } else {
+              selectEl.disabled = false;
+              if (btnSubmitStatus) btnSubmitStatus.disabled = false;
+              selectEl.innerHTML = allowed.map(val => `<option value="${val}">${STATUS_LABELS[val] || val}</option>`).join('');
+            }
+
+            document.getElementById('update-tracking-note').value = note;
+            AgriUI.openModal(statusModal);
+          });
+        });
+      }
+
+      // Assign Modal
+      document.getElementById('btn-close-assign').addEventListener('click', () => AgriUI.closeModal(assignModal));
+      document.getElementById('btn-cancel-assign').addEventListener('click', () => AgriUI.closeModal(assignModal));
+
+      assignForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const dId = document.getElementById('assign-delivery-id').value;
+        const providerId = providerSelect.value;
+        const vehicle = document.getElementById('assign-vehicle').value.trim();
+        const driverName = document.getElementById('assign-driver-name').value.trim();
+        const driverPhone = document.getElementById('assign-driver-phone').value.trim();
+        const pickupDate = document.getElementById('assign-pickup-date').value;
+        const expectedDeliveryDate = document.getElementById('assign-eta-date').value;
+
+        const btnSubmit = document.getElementById('btn-submit-assign');
+        btnSubmit.disabled = true;
+        btnSubmit.textContent = 'Saving...';
+
+        try {
+          await AgriGo.api.patch(`/deliveries/${dId}/assign`, {
+            providerId,
+            vehicle: vehicle || undefined,
+            driverName: driverName || undefined,
+            driverPhone: driverPhone || undefined,
+            pickupDate: pickupDate || undefined,
+            expectedDeliveryDate: expectedDeliveryDate || undefined,
+          });
+
+          AgriUI.closeModal(assignModal);
+          AgriUI.toast('3PL carrier assigned successfully!', 'success');
+          await loadDeliveries();
+        } catch (err) {
+          AgriUI.toast(err.message || 'Failed to assign carrier', 'error');
+        } finally {
+          btnSubmit.disabled = false;
+          btnSubmit.textContent = 'Confirm Assignment →';
+        }
+      });
+
+      // Status Modal
+      document.getElementById('btn-close-status').addEventListener('click', () => AgriUI.closeModal(statusModal));
+      document.getElementById('btn-cancel-status').addEventListener('click', () => AgriUI.closeModal(statusModal));
+
+      statusForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const dId = document.getElementById('status-delivery-id').value;
+        const status = document.getElementById('update-status-select').value;
+        const trackingNote = document.getElementById('update-tracking-note').value.trim();
+
+        const btnSubmit = document.getElementById('btn-submit-status');
+        btnSubmit.disabled = true;
+        btnSubmit.textContent = 'Updating...';
+
+        try {
+          await AgriGo.api.patch(`/deliveries/${dId}/status`, {
+            status,
+            trackingNote: trackingNote || undefined,
+          });
+
+          AgriUI.closeModal(statusModal);
+          AgriUI.toast(`Delivery status updated to ${status.toUpperCase()}!`, 'success');
+          await loadDeliveries();
+        } catch (err) {
+          AgriUI.toast(err.message || 'Failed to update status', 'error');
+        } finally {
+          btnSubmit.disabled = false;
+          btnSubmit.textContent = 'Record Status Update →';
+        }
+      });
+
+      tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          tabs.forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+          currentFilter = tab.getAttribute('data-filter');
+          renderList();
+        });
+      });
+
+      searchInput.addEventListener('input', () => {
+        renderList();
+      });
+
+      await loadDeliveries();
+    });
+  </script>
+</body>
+</html>

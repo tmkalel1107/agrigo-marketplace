@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Supply Match Plan | AgriGo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/index.css">
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <style>
+    .plan-header-card {
+      background: linear-gradient(135deg, #214625 0%, #315C32 100%);
+      color: white;
+      border-radius: var(--radius-md);
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+    .progress-bar-container {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: var(--radius-full);
+      height: 14px;
+      overflow: hidden;
+      margin: 12px 0 6px;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: #78B062;
+      border-radius: var(--radius-full);
+      transition: width 0.4s ease;
+    }
+    .progress-bar-fill.partial {
+      background: #F59E0B;
+    }
+    .farmer-chart-bar {
+      display: flex;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 12px;
+      font-size: 0.9rem;
+    }
+    .farmer-chart-label {
+      width: 140px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 600;
+    }
+    .farmer-chart-track {
+      flex: 1;
+      height: 20px;
+      background: var(--bg-surface);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      position: relative;
+    }
+    .farmer-chart-segment {
+      height: 100%;
+      background: var(--primary);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      padding-left: 8px;
+      color: white;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .score-meter {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .score-bar {
+      width: 50px;
+      height: 6px;
+      background: var(--border);
+      border-radius: var(--radius-full);
+      overflow: hidden;
+    }
+    .score-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: var(--radius-full);
+    }
+    .breakdown-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-layout">
+    <aside id="app-sidebar"></aside>
+
+    <div class="app-main">
+      <header id="app-topbar"></header>
+
+      <main class="app-content">
+        <!-- Top Bar Navigation -->
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:20px;">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <a href="/company/requirements.html" class="btn btn-outline btn-sm">← Back to Requirements</a>
+            <h1 id="req-title" style="font-size:1.6rem; margin:0;">Requirement Match Plan</h1>
+          </div>
+          <div id="top-actions" style="display:flex; gap:10px; align-items:center;"></div>
+        </div>
+
+        <div id="details-error-container" style="display:none; margin-bottom:20px;"></div>
+
+        <div id="plan-main-container">
+          <!-- Dynamic Content -->
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Confirm Plan Modal (Final Review Step) -->
+  <div class="modal" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="modal-card" style="max-width:620px;">
+      <div class="modal-header">
+        <h3 id="confirm-modal-title" style="margin:0; font-size:1.25rem;">Final Review & Reserve Allocation</h3>
+        <button type="button" class="modal-close" id="btn-close-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="modal-drift-alert" style="display:none; background:#FFF1F0; border:1px solid #FFA39E; color:#CF1322; padding:12px 14px; border-radius:var(--radius-sm); margin-bottom:16px; font-size:0.88rem;">
+          <strong>⚠️ Plan Changed:</strong> Market prices or farmer inventories updated while you were reviewing. The breakdown below has been updated with the current live quote. Please review and confirm to proceed.
+        </div>
+
+        <p style="font-size:0.9rem; color:var(--text-secondary); margin-top:0;">
+          Review the allocated farmer breakdown below. Clicking <strong>Reserve & Pay</strong> reserves inventory atomically and initiates the secure checkout session.
+        </p>
+
+        <!-- Farmer Breakdown Table -->
+        <div class="table-responsive" style="max-height:220px; overflow-y:auto; border:1px solid var(--border); border-radius:var(--radius-sm); margin-bottom:16px;">
+          <table class="data-table" style="font-size:0.85rem;">
+            <thead>
+              <tr>
+                <th>Farmer</th>
+                <th>Allocated</th>
+                <th>Rate</th>
+                <th>Subtotal</th>
+              </tr>
+            </thead>
+            <tbody id="modal-breakdown-tbody"></tbody>
+          </table>
+        </div>
+        
+        <!-- Summary Totals -->
+        <div style="background:var(--bg-surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:16px; margin-bottom:16px;">
+          <div class="breakdown-row">
+            <span>Total Allocated Volume:</span>
+            <strong id="modal-allocated-vol">0 kg</strong>
+          </div>
+          <div class="breakdown-row">
+            <span>Participating Farmers:</span>
+            <strong id="modal-farmers-count">0</strong>
+          </div>
+          <div class="breakdown-row">
+            <span>Average Rate:</span>
+            <strong id="modal-avg-price">₹0 / kg</strong>
+          </div>
+          <div class="breakdown-row" id="modal-shortfall-row" style="display:none; color:#B45309;">
+            <span>Shortfall Volume:</span>
+            <strong id="modal-shortfall-vol">0 kg</strong>
+          </div>
+          <div class="breakdown-row">
+            <span>Platform Service Fee:</span>
+            <span style="color:#2E6033; font-weight:600;">₹0 (Included)</span>
+          </div>
+          <div class="breakdown-row">
+            <span>Coordinated Logistics:</span>
+            <span style="color:var(--primary); font-weight:600;">Direct Network</span>
+          </div>
+          <div class="breakdown-row" style="border-top:1px solid var(--border); padding-top:10px; margin-top:8px; font-size:1.1rem;">
+            <span style="font-weight:700;">Payable Amount:</span>
+            <strong style="color:var(--primary); font-size:1.3rem;" id="modal-total-cost">₹0</strong>
+          </div>
+        </div>
+
+        <!-- Reservation TTL Notice -->
+        <div style="background:#EAF2E4; border:1px solid #C4DEC0; color:#214625; padding:12px; border-radius:var(--radius-sm); margin-bottom:16px; font-size:0.85rem; display:flex; align-items:center; gap:8px;">
+          <span style="font-size:1.2rem;">⏱️</span>
+          <div>
+            <strong>Atomic Stock Reservation:</strong> Stock is held during the payment window once reserved. If payment is not completed before expiry, stock is safely restored to farmers.
+          </div>
+        </div>
+
+        <div id="partial-warning-box" style="display:none; background:#FFF9E6; border:1px solid #FFE58F; padding:12px; border-radius:var(--radius-sm); margin-bottom:18px;">
+          <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; font-size:0.88rem; color:#874D00;">
+            <input type="checkbox" id="check-allow-partial" style="margin-top:3px;">
+            <span><strong>Accept Partial Supply:</strong> I acknowledge the supply shortfall and accept the available partial allocation.</span>
+          </label>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+          <button type="button" class="btn btn-outline" id="btn-cancel-modal">Cancel</button>
+          <button type="button" class="btn btn-primary" id="btn-execute-confirm" style="font-weight:700; padding:12px 24px;">
+            🔒 Reserve & Pay →
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/payments.js"></script>
+  <script src="/js/shell.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      AgriShell.mount({ role: 'company', active: 'requirements', title: 'Supply Plan' });
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const reqId = urlParams.get('id');
+
+      const mainContainer = document.getElementById('plan-main-container');
+      const errBox = document.getElementById('details-error-container');
+      const topActions = document.getElementById('top-actions');
+      const confirmModal = document.getElementById('confirm-modal');
+      const btnCloseModal = document.getElementById('btn-close-modal');
+      const btnCancelModal = document.getElementById('btn-cancel-modal');
+      const btnExecuteConfirm = document.getElementById('btn-execute-confirm');
+      const checkAllowPartial = document.getElementById('check-allow-partial');
+      const partialWarningBox = document.getElementById('partial-warning-box');
+      const modalDriftAlert = document.getElementById('modal-drift-alert');
+
+      let currentRequirement = null;
+      let currentMatch = null;
+
+      if (!reqId) {
+        AgriUI.renderEmpty(mainContainer, 'Requirement Not Specified', 'Please select a requirement to view.', '<a href="/company/requirements.html" class="btn btn-primary btn-sm" style="margin-top:10px;">View Requirements</a>');
+        return;
+      }
+
+      async function loadPlan() {
+        AgriUI.renderLoading(mainContainer, 'Running multi-farmer matching algorithm & optimizing supply plan...');
+        errBox.style.display = 'none';
+
+        try {
+          const [reqRes, matchRes] = await Promise.all([
+            AgriGo.api.get(`/requirements/${reqId}`),
+            AgriGo.api.get(`/requirements/${reqId}/match`)
+          ]);
+
+          currentRequirement = reqRes.requirement;
+          currentMatch = matchRes;
+
+          renderSupplyPlan(currentRequirement, currentMatch);
+        } catch (err) {
+          errBox.style.display = 'block';
+          AgriUI.renderError(errBox, err.message || 'Failed to load matching plan.');
+          mainContainer.innerHTML = '';
+        }
+      }
+
+      function populateModalBreakdown(plan) {
+        const allocations = plan.allocations || [];
+        const requiredKg = plan.requiredKg || (currentRequirement && currentRequirement.quantityKg) || 0;
+        const allocatedKg = plan.allocatedKg || 0;
+        const shortfallKg = plan.shortfallKg || Math.max(0, requiredKg - allocatedKg);
+        const avgPrice = allocatedKg > 0 ? (plan.totalCost / allocatedKg).toFixed(2) : '0';
+
+        document.getElementById('modal-allocated-vol').textContent = `${allocatedKg.toLocaleString()} kg (${(allocatedKg/1000).toFixed(1)} T)`;
+        document.getElementById('modal-farmers-count').textContent = `${allocations.length} Local Farmers`;
+        document.getElementById('modal-avg-price').textContent = `₹${avgPrice} / kg`;
+        document.getElementById('modal-total-cost').textContent = AgriUI.formatINR(plan.totalCost || 0);
+
+        const shortfallRow = document.getElementById('modal-shortfall-row');
+        const shortfallVol = document.getElementById('modal-shortfall-vol');
+        if (!plan.fulfilled && shortfallKg > 0) {
+          shortfallRow.style.display = 'flex';
+          shortfallVol.textContent = `${shortfallKg.toLocaleString()} kg`;
+          partialWarningBox.style.display = 'block';
+        } else {
+          shortfallRow.style.display = 'none';
+          partialWarningBox.style.display = 'none';
+        }
+
+        const tbody = document.getElementById('modal-breakdown-tbody');
+        tbody.innerHTML = allocations.map(a => `
+          <tr>
+            <td><strong>👨‍🌾 ${AgriUI.escapeHtml(a.farmerName || 'Farmer')}</strong></td>
+            <td>${Number(a.allocatedKg || 0).toLocaleString()} kg</td>
+            <td>₹${Number(a.pricePerKg || 0)}</td>
+            <td><strong>${AgriUI.formatINR((a.allocatedKg || 0) * (a.pricePerKg || 0))}</strong></td>
+          </tr>
+        `).join('');
+      }
+
+      function renderSupplyPlan(req, match) {
+        document.getElementById('req-title').textContent = `${req.productName} Procurement Plan`;
+
+        const plan = match.plan || {};
+        const allocations = plan.allocations || [];
+        const requiredKg = plan.requiredKg || req.quantityKg;
+        const allocatedKg = plan.allocatedKg || 0;
+        const shortfallKg = plan.shortfallKg || Math.max(0, requiredKg - allocatedKg);
+        const percentFilled = Math.min(100, Math.round((allocatedKg / requiredKg) * 100));
+        const isOpen = req.status === 'open';
+
+        if (isOpen) {
+          topActions.innerHTML = `
+            <button type="button" class="btn btn-outline btn-sm" id="btn-re-match">🔄 Re-Calculate Matches</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-cancel-req" style="color:var(--error); border-color:var(--error);">🚫 Cancel Requirement</button>
+          `;
+        } else {
+          topActions.innerHTML = `
+            <span class="badge badge-confirmed">Status: ${req.status.toUpperCase()}</span>
+          `;
+        }
+
+        const avgPrice = allocatedKg > 0 ? (plan.totalCost / allocatedKg).toFixed(2) : '0';
+        const e = AgriUI.escapeHtml;
+
+        mainContainer.innerHTML = `
+          <!-- Plan Hero Card -->
+          <div class="plan-header-card">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px;">
+              <div>
+                <span style="font-size:0.85rem; text-transform:uppercase; letter-spacing:1px; color:#D2E3CD; font-weight:600;">Automated Multi-Farmer Plan</span>
+                <h2 style="color:white; font-size:1.8rem; margin:4px 0 6px;">${e(req.productName)} (${(requiredKg/1000).toFixed(1)} Tonnes)</h2>
+                <p style="color:#EAF2E4; font-size:0.95rem; margin:0;">
+                  📍 Destination: <strong>${e(req.deliveryLocation)}</strong> • Min Grade: <strong>${e(req.minGrade)}</strong> • Needed By: <strong>${e(req.neededBy)}</strong>
+                </p>
+              </div>
+              <div style="text-align:right;">
+                <span style="font-size:0.85rem; color:#D2E3CD; display:block;">Total Estimated Cost</span>
+                <span style="font-size:2rem; font-weight:700; color:white;">${AgriUI.formatINR(plan.totalCost || 0)}</span>
+                <span style="font-size:0.85rem; color:#EAF2E4; display:block;">Avg ₹${avgPrice} / kg</span>
+              </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div style="margin-top:20px;">
+              <div style="display:flex; justify-content:space-between; font-size:0.9rem; font-weight:600;">
+                <span>Supply Allocation: ${allocatedKg.toLocaleString()} kg of ${requiredKg.toLocaleString()} kg</span>
+                <span>${percentFilled}% Fulfilled</span>
+              </div>
+              <div class="progress-bar-container">
+                <div class="progress-bar-fill ${plan.fulfilled ? '' : 'partial'}" style="width: ${percentFilled}%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Shortfall Banner if not 100% -->
+          ${!plan.fulfilled && isOpen ? `
+            <div style="background:#FFF9E6; border:1px solid #FFE58F; padding:16px 20px; border-radius:var(--radius-md); color:#874D00; margin-bottom:24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+              <div>
+                <strong style="font-size:1rem;">⚠️ Supply Shortfall Notice (${shortfallKg.toLocaleString()} kg unallocated)</strong>
+                <p style="margin:4px 0 0; font-size:0.9rem;">
+                  Only ${allocatedKg.toLocaleString()} kg is currently available within your grade (${e(req.minGrade)}) and price parameters. You can accept partial supply to confirm available volume.
+                </p>
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Grid: Plan Table & Allocation Chart -->
+          <div style="display:grid; grid-template-columns:1fr; gap:24px; margin-bottom:24px;">
+            <div class="card">
+              <div class="card-header">
+                <h3 style="font-size:1.2rem; margin:0;">🌾 Optimized Farmer Supply Allocations (${allocations.length} Farmers)</h3>
+                <span style="font-size:0.85rem; color:var(--text-muted);">Ranked & prioritized by AgriGo Composite Score</span>
+              </div>
+              
+              ${allocations.length ? `
+                <div class="table-responsive">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Farmer / Producer</th>
+                        <th>Rating</th>
+                        <th>Distance</th>
+                        <th>Grade</th>
+                        <th>Allocated (kg)</th>
+                        <th>Rate (₹/kg)</th>
+                        <th>Line Total</th>
+                        <th>Score</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${allocations.map(a => `
+                        <tr>
+                          <td><strong>👨‍🌾 ${e(a.farmerName || 'Verified Farmer')}</strong></td>
+                          <td>⭐ ${a.rating ? Number(a.rating).toFixed(1) : '5.0'}</td>
+                          <td>${a.distanceKm != null ? `${Math.round(a.distanceKm)} km` : 'Regional'}</td>
+                          <td><span class="badge ${a.grade === 'A' ? 'badge-confirmed' : 'badge-pending'}">Grade ${e(a.grade || 'B')}</span></td>
+                          <td><strong>${Number(a.allocatedKg || 0).toLocaleString()} kg</strong></td>
+                          <td>₹${Number(a.pricePerKg || 0)}</td>
+                          <td><strong>${AgriUI.formatINR((a.allocatedKg || 0) * (a.pricePerKg || 0))}</strong></td>
+                          <td>
+                            <div class="score-meter">
+                              <div class="score-bar"><div class="score-fill" style="width:${Math.round(a.score || 80)}%;"></div></div>
+                              <span style="font-size:0.8rem; font-weight:700;">${Math.round(a.score || 80)}</span>
+                            </div>
+                          </td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+
+                <!-- Allocation Visual Bar Chart -->
+                <div style="padding:20px; border-top:1px solid var(--border);">
+                  <h4 style="font-size:1rem; margin:0 0 14px;">Volume Contribution Distribution</h4>
+                  ${allocations.map(a => {
+                    const pct = Math.round((a.allocatedKg / (allocatedKg || 1)) * 100);
+                    return `
+                      <div class="farmer-chart-bar">
+                        <span class="farmer-chart-label" title="${e(a.farmerName || '')}">👨‍🌾 ${e(a.farmerName || 'Farmer')}</span>
+                        <div class="farmer-chart-track">
+                          <div class="farmer-chart-segment" style="width:${Math.max(12, pct)}%;">
+                            ${Number(a.allocatedKg || 0).toLocaleString()} kg (${pct}%)
+                          </div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              ` : `
+                <div style="padding:32px; text-align:center; color:var(--text-muted);">
+                  No active farmer listings match this requirement criteria right now.
+                </div>
+              `}
+            </div>
+          </div>
+
+          <!-- Execution Bar (Sticky Bottom if Open) -->
+          ${isOpen ? `
+            <div class="card" style="padding:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; border:2px solid var(--primary); background:white;">
+              <div>
+                <h4 style="margin:0 0 4px; font-size:1.1rem; color:var(--text-primary);">Ready to Execute Procurement?</h4>
+                <p style="margin:0; font-size:0.88rem; color:var(--text-secondary);">
+                  Review the quote breakdown and proceed to atomic stock reservation.
+                </p>
+              </div>
+              <div style="display:flex; gap:12px;">
+                <button type="button" class="btn btn-primary" id="btn-open-confirm" style="padding:12px 28px; font-size:1rem; font-weight:700;" ${allocations.length === 0 ? 'disabled' : ''}>
+                  🤝 Review & Reserve (${AgriUI.formatINR(plan.totalCost || 0)}) →
+                </button>
+              </div>
+            </div>
+          ` : `
+            <div class="card" style="padding:18px; text-align:center; background:#EAF2E4; border:1px solid #D2E3CD;">
+              <strong style="color:#214625; font-size:1.05rem;">✓ This supply plan has been confirmed into a verified bulk order.</strong>
+              <div style="margin-top:8px;">
+                <a href="/company/orders.html" class="btn btn-primary btn-sm">📦 View Bulk Orders</a>
+              </div>
+            </div>
+          `}
+        `;
+
+        // Bind top actions
+        const btnReMatch = document.getElementById('btn-re-match');
+        if (btnReMatch) {
+          btnReMatch.addEventListener('click', async () => {
+            btnReMatch.disabled = true;
+            btnReMatch.textContent = 'Optimizing...';
+            await loadPlan();
+          });
+        }
+
+        const btnCancelReq = document.getElementById('btn-cancel-req');
+        if (btnCancelReq) {
+          btnCancelReq.addEventListener('click', async () => {
+            if (!confirm('Are you sure you want to cancel this procurement requirement?')) return;
+            try {
+              await AgriGo.api.post(`/requirements/${reqId}/cancel`, {});
+              AgriUI.toast('Requirement cancelled.', 'info');
+              await loadPlan();
+            } catch (err) {
+              AgriUI.toast(err.message || 'Failed to cancel requirement.', 'error');
+            }
+          });
+        }
+
+        const btnOpenConfirm = document.getElementById('btn-open-confirm');
+        if (btnOpenConfirm) {
+          btnOpenConfirm.addEventListener('click', () => {
+            modalDriftAlert.style.display = 'none';
+            populateModalBreakdown(plan);
+            checkAllowPartial.checked = Boolean(!plan.fulfilled);
+            AgriUI.openModal(confirmModal);
+          });
+        }
+      }
+
+      // Modal Handlers
+      btnCloseModal.addEventListener('click', () => AgriUI.closeModal(confirmModal));
+      btnCancelModal.addEventListener('click', () => AgriUI.closeModal(confirmModal));
+
+      btnExecuteConfirm.addEventListener('click', async () => {
+        const plan = currentMatch.plan || {};
+        if (!plan.fulfilled && !checkAllowPartial.checked) {
+          AgriUI.toast('Please check the box to acknowledge partial supply acceptance.', 'warning');
+          return;
+        }
+
+        btnExecuteConfirm.disabled = true;
+        btnExecuteConfirm.textContent = '🔒 Reserving Allocation...';
+
+        try {
+          const payload = {
+            quoteHash: currentMatch.quoteHash,
+            allowPartial: Boolean(checkAllowPartial.checked),
+          };
+
+          const res = await AgriGo.api.post(`/requirements/${reqId}/confirm`, payload);
+          AgriUI.closeModal(confirmModal);
+          AgriUI.toast('Allocation reserved! Redirecting to secure checkout...', 'success');
+
+          const orderId = res.orderId || (res.order && res.order._id) || (res.order && res.order.id);
+          setTimeout(() => {
+            if (orderId) {
+              window.location.href = `/customer/order-details.html?id=${orderId}&pay=1`;
+            } else {
+              window.location.href = '/company/orders.html';
+            }
+          }, 600);
+
+        } catch (err) {
+          btnExecuteConfirm.disabled = false;
+          btnExecuteConfirm.textContent = '🔒 Reserve & Pay →';
+
+          if (err.status === 409 && (err.data?.newQuote || err.newQuote)) {
+            // Quote drift detected: market plan updated
+            const newQuote = err.data?.newQuote || err.newQuote;
+            currentMatch.plan = newQuote.plan;
+            currentMatch.quoteHash = newQuote.quoteHash;
+            currentMatch.quoteExpiresAt = newQuote.quoteExpiresAt;
+
+            modalDriftAlert.style.display = 'block';
+            populateModalBreakdown(newQuote.plan);
+            AgriUI.toast('Market plan updated due to live price/stock changes. Please re-approve.', 'warning');
+          } else {
+            AgriUI.toast(err.message || 'Failed to confirm plan.', 'error');
+          }
+        }
+      });
+
+      await loadPlan();
+    });
+  </script>
+</body>
+</html>

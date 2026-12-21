@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Company Registration | AgriGo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../index.css">
+  <link rel="stylesheet" href="../farmer/farmer-registration.css">
+</head>
+<body>
+
+  <div class="split-layout">
+    <!-- LEFT PANEL -->
+    <div class="split-media">
+      <img src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1200&q=80" alt="Bulk Warehouse Procurement">
+      <div class="media-overlay">
+        <a href="../index.html" class="back-link">&larr; Back to AgriGo</a>
+        <div class="overlay-content">
+          <h2>Source Directly From Farmers</h2>
+          <p>Streamline corporate agro-procurement with single-order multi-farmer aggregation.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL FORM -->
+    <div class="split-form-container">
+      <div class="form-wrapper">
+        <div class="form-header">
+          <h2>Create Corporate Account</h2>
+          <p>Register your company for bulk agricultural sourcing.</p>
+        </div>
+
+        <form id="companyForm" novalidate>
+          <div class="form-group">
+            <label for="companyName">Company Registered Name *</label>
+            <input type="text" id="companyName" placeholder="e.g. Sahyadri Agro Processing Pvt Ltd">
+            <span class="error-msg" id="err-companyName"></span>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="contactPerson">Contact Person Name *</label>
+              <input type="text" id="contactPerson" placeholder="e.g. Amit Deshmukh">
+              <span class="error-msg" id="err-contactPerson"></span>
+            </div>
+            <div class="form-group">
+              <label for="gstNumber">GST Number *</label>
+              <input type="text" id="gstNumber" placeholder="15-digit GSTIN (e.g. 27AAAAA0000A1Z5)">
+              <span class="error-msg" id="err-gstNumber"></span>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="mobile">Mobile Number *</label>
+              <input type="tel" id="mobile" placeholder="10-digit mobile number">
+              <span class="error-msg" id="err-mobile"></span>
+            </div>
+            <div class="form-group">
+              <label for="email">Business Email *</label>
+              <input type="email" id="email" placeholder="procurement@sahyagri.com">
+              <span class="error-msg" id="err-email"></span>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="password">Password *</label>
+              <input type="password" id="password" placeholder="Min. 8 characters">
+              <span class="error-msg" id="err-password"></span>
+            </div>
+            <div class="form-group">
+              <label for="confirmPassword">Confirm Password *</label>
+              <input type="password" id="confirmPassword" placeholder="Re-enter password">
+              <span class="error-msg" id="err-confirmPassword"></span>
+            </div>
+          </div>
+
+          <hr class="form-divider">
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="productReq">Primary Commodity Required *</label>
+              <input type="text" id="productReq" placeholder="e.g. Wheat, Soybean">
+              <span class="error-msg" id="err-productReq"></span>
+            </div>
+            <div class="form-group">
+              <label for="reqQuantity">Monthly Requirement (in kg) *</label>
+              <input type="number" id="reqQuantity" placeholder="e.g. 50000">
+              <span class="error-msg" id="err-reqQuantity"></span>
+            </div>
+          </div>
+
+          <div class="form-group checkbox-group">
+            <input type="checkbox" id="terms">
+            <label for="terms">I agree to the <a href="#">Corporate Procurement Terms</a>.</label>
+            <span class="error-msg" id="err-terms"></span>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg btn-block">Create Company Account &rarr;</button>
+        </form>
+
+        <div id="successCard" class="success-card hidden">
+          <div class="s-icon">&#127981;</div>
+          <h3>Corporate Account Created</h3>
+          <p>Your account is undergoing verification. Our procurement team will connect within 24 hours.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/api.js"></script>
+  <script src="company-registration.js"></script>
+</body>
+</html>

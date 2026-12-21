@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login | AgriGo - Digital Agricultural Marketplace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/index.css">
+  <link rel="stylesheet" href="/css/common.css">
+  <style>
+    .split-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 100vh;
+    }
+    .split-media {
+      position: relative;
+      background-color: var(--dark-green);
+    }
+    .split-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      position: absolute;
+      inset: 0;
+    }
+    .media-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(33,70,37,0.45) 0%, rgba(33,70,37,0.92) 100%);
+      padding: 60px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: var(--white);
+    }
+    .back-link {
+      color: var(--white);
+      font-weight: 600;
+      font-size: 0.95rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .back-link:hover {
+      color: #D2E3CD;
+    }
+    .overlay-content h2 {
+      color: var(--white);
+      font-size: 2.8rem;
+      margin-bottom: 16px;
+      line-height: 1.15;
+    }
+    .overlay-content p {
+      color: #D2E3CD;
+      font-size: 1.1rem;
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+    .badge-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .badge-list span {
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(8px);
+      padding: 6px 14px;
+      border-radius: var(--radius-full);
+    }
+    .split-form-container {
+      background-color: var(--white);
+      padding: 60px 40px;
+      overflow-y: auto;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .form-wrapper {
+      max-width: 440px;
+      width: 100%;
+    }
+    .form-header {
+      margin-bottom: 28px;
+    }
+    .form-header h2 {
+      font-size: 2.2rem;
+      margin-bottom: 8px;
+      color: var(--dark-green);
+    }
+    .form-header p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .password-wrapper {
+      position: relative;
+    }
+    .password-toggle {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 4px;
+    }
+    .password-toggle:hover {
+      color: var(--primary);
+    }
+    .demo-accounts-box {
+      margin-top: 32px;
+      padding: 18px;
+      background: var(--cream);
+      border-radius: var(--radius-md);
+      border: 1px dashed var(--fresh-green);
+    }
+    .demo-accounts-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--dark-green);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .demo-chips {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .demo-chip-btn {
+      padding: 7px 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--white);
+      color: var(--dark-green);
+      cursor: pointer;
+      text-align: left;
+      transition: var(--transition);
+      display: flex;
+      flex-direction: column;
+    }
+    .demo-chip-btn small {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 400;
+    }
+    .demo-chip-btn:hover {
+      border-color: var(--primary);
+      background: var(--light-green);
+    }
+    @media (max-width: 900px) {
+      .split-layout { grid-template-columns: 1fr; }
+      .split-media { display: none; }
+      .split-form-container { padding: 40px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="split-layout">
+    <!-- LEFT PANEL -->
+    <div class="split-media">
+      <img src="https://images.unsplash.com/photo-1595974482597-4b8da8879bc5?auto=format&fit=crop&w=1200&q=80" alt="Farmer harvest produce">
+      <div class="media-overlay">
+        <a href="/index.html" class="back-link">&larr; Back to AgriGo</a>
+        <div class="overlay-content">
+          <h2>Empowering farmers. Supplying direct.</h2>
+          <p>Access transparent agricultural commerce, smart aggregation matching, and coordinated logistics.</p>
+          <div class="badge-list">
+            <span>🌾 Direct Marketplace</span>
+            <span>⚡ Automated Pooling</span>
+            <span>🚚 Coordinated Delivery</span>
+          </div>
+        </div>
+        <div style="font-size:0.85rem; opacity:0.8;">AgriGo Platform © 2026</div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL FORM -->
+    <div class="split-form-container">
+      <div class="form-wrapper">
+        <div class="form-header">
+          <a href="/index.html" style="display:inline-block; margin-bottom:12px;">
+            <img src="/agrigo-logo.svg" alt="AgriGo" width="176" height="40" style="display:block; width:176px; height:40px; object-fit:contain; object-position:left center;">
+          </a>
+          <h2>Welcome back</h2>
+          <p>Sign in to access your dashboard and orders.</p>
+        </div>
+
+        <div id="errorBox" style="display:none;"></div>
+
+        <form id="loginForm" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="email">Email Address</label>
+            <input type="email" id="email" class="form-control" placeholder="name@example.com" required autocomplete="email">
+            <span class="form-error" id="err-email"></span>
+          </div>
+
+          <div class="form-group">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <label class="form-label" for="password">Password</label>
+            </div>
+            <div class="password-wrapper">
+              <input type="password" id="password" class="form-control" placeholder="Enter your password" required autocomplete="current-password">
+              <button type="button" class="password-toggle" id="togglePassword" aria-label="Toggle password visibility">Show</button>
+            </div>
+            <span class="form-error" id="err-password"></span>
+          </div>
+
+          <button type="submit" id="submitBtn" class="btn btn-primary btn-block btn-lg" style="margin-top:10px;">
+            Sign In
+          </button>
+        </form>
+
+        <p style="text-align:center; margin-top:24px; font-size:0.92rem; color:var(--muted);">
+          New to AgriGo? <a href="/index.html#roles" style="font-weight:600; color:var(--primary);">Create an account</a>
+        </p>
+
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/login.js"></script>
+</body>
+</html>

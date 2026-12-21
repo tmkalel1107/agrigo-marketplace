@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AgriGo Membership | Premium Benefits</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,300..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/index.css">
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/role-premium.css">
+  <style>
+    .membership-shell { max-width: 1180px; margin: 0 auto; }
+    .membership-hero { display:flex; justify-content:space-between; align-items:center; gap:26px; padding:30px 34px; margin-bottom:24px; border-radius:24px; color:#fff; background:radial-gradient(circle at 90% 10%,rgba(217,240,107,.3),transparent 28%),linear-gradient(135deg,#123d29,#2d7a45); }
+    .membership-hero h2 { margin:4px 0 6px; color:#fff; font-family:var(--font-sans); font-size:2rem; letter-spacing:-.06em; }
+    .membership-hero p { max-width:620px; margin:0; color:rgba(255,255,255,.78); font-size:.9rem; }
+    .membership-hero-art { font-size:4.5rem; }
+    .membership-plans { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin-bottom:24px; }
+    .membership-plan { padding:24px; border:1px solid var(--rp-line); border-radius:22px; background:#fffefa; box-shadow:0 10px 25px rgba(18,61,41,.06); }
+    .membership-plan.featured { border:2px solid #bddc77; background:linear-gradient(145deg,#f5fbe8,#fffefa); }
+    .membership-plan h3 { margin:5px 0 4px; color:var(--rp-forest); font-family:var(--font-sans); font-size:1.35rem; }
+    .membership-plan .price { margin:12px 0 15px; color:var(--rp-forest); font-size:1.8rem; font-weight:900; letter-spacing:-.05em; }
+    .membership-plan .price small { color:var(--rp-muted); font-size:.75rem; font-weight:600; letter-spacing:0; }
+    .membership-plan ul { display:grid; gap:10px; margin:0 0 22px; padding:0; list-style:none; color:#607166; font-size:.84rem; }
+    .membership-plan li::before { content:'✓'; display:inline-grid; place-items:center; width:19px; height:19px; margin-right:8px; border-radius:50%; background:#e6f3cf; color:#3e7f3f; font-size:.7rem; font-weight:900; }
+    .membership-note { padding:17px 19px; border:1px solid #e1e9df; border-radius:16px; background:#f7faf5; color:#6e7e72; font-size:.78rem; }
+    @media(max-width:650px){ .membership-hero{padding:23px 18px}.membership-hero h2{font-size:1.55rem}.membership-hero-art{font-size:3rem}.membership-plans{grid-template-columns:1fr}.membership-plan{padding:19px} }
+  </style>
+</head>
+<body>
+  <div class="app-layout">
+    <aside id="app-sidebar"></aside>
+    <div class="app-main">
+      <header id="app-topbar"></header>
+      <main class="app-content">
+        <div class="membership-shell">
+          <div class="membership-hero">
+            <div><span class="premium-page-kicker" style="color:#d9f06b;">AGRIGO MEMBERSHIP</span><h2 id="membership-heading">Grow more with AgriGo</h2><p id="membership-subheading">Premium tools designed around your role, your location and your growth.</p></div>
+            <div class="membership-hero-art">✦</div>
+          </div>
+          <div class="membership-plans" id="membership-plans"></div>
+          <div class="membership-note"><strong>How this helps AgriGo:</strong> membership creates predictable recurring revenue while giving active customers, farmers and companies better tools. Secure paid activation will be connected to Razorpay subscription checkout before launch.</div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script src="/js/api.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/shell.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const user = AgriGo.Auth.user;
+      const role = user && ['farmer', 'buyer', 'company', 'admin'].includes(user.role) ? user.role : 'buyer';
+      AgriShell.mount({ role, active: 'membership', title: 'AgriGo Membership' });
+      const configs = {
+        buyer: { heading: 'Shop smarter with Fresh+', sub: 'Better discovery, location-aware shopping and priority support for regular buyers.', premium: 'Fresh+', price: '₹99', benefits: ['Priority fresh-harvest alerts', 'Saved delivery location and quicker checkout', 'Early access to high-demand produce', 'Premium buyer support and order assistance'] },
+        farmer: { heading: 'Grow your farm business', sub: 'Tools that help verified farmers sell confidently and earn more directly.', premium: 'Grow+', price: '₹149', benefits: ['Priority placement for active listings', 'Harvest and price trend insights', 'Verified producer trust badge', 'Faster order and support assistance'] },
+        company: { heading: 'Procurement, upgraded', sub: 'A faster way for businesses to source reliable supply from verified farms.', premium: 'Pro', price: '₹499', benefits: ['Priority multi-farmer matching', 'Distance-aware sourcing suggestions', 'Procurement alerts and quote assistance', 'Priority enterprise support'] },
+        admin: { heading: 'Membership revenue centre', sub: 'Review the role-wise membership model that can create recurring platform revenue.', premium: 'Platform plans', price: '—', benefits: ['Buyer, farmer and company plan catalogue', 'Future subscription revenue tracking', 'Role-wise benefits and entitlements', 'Admin-controlled plan activation'] },
+      };
+      const config = configs[role];
+      document.getElementById('membership-heading').textContent = config.heading;
+      document.getElementById('membership-subheading').textContent = config.sub;
+      document.getElementById('membership-plans').innerHTML = `
+        <article class="membership-plan"><span class="premium-page-kicker">CURRENT ACCESS</span><h3>AgriGo Free</h3><div class="price">₹0 <small>forever</small></div><ul><li>Marketplace access</li><li>Secure cart and order tracking</li><li>Standard notifications</li><li>Real GPS location support</li></ul><span class="badge badge-confirmed">Active now</span></article>
+        <article class="membership-plan featured"><span class="premium-page-kicker">RECOMMENDED FOR YOU</span><h3>AgriGo ${config.premium}</h3><div class="price">${config.price} <small>/ month</small></div><ul>${config.benefits.map(item => `<li>${AgriUI.escapeHtml(item)}</li>`).join('')}</ul><button type="button" class="btn btn-primary" id="membership-upgrade">Request secure upgrade →</button></article>
+      `;
+      document.getElementById('membership-upgrade').addEventListener('click', () => AgriUI.toast('Secure membership checkout will be enabled after Razorpay subscription setup.', 'info'));
+    });
+  </script>
+</body>
+</html>

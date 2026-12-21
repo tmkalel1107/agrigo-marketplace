@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <title>AgriGo | शेतकरी ते ग्राहक, विश्वासाचा सेतू</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="index.css">
+  <link rel="stylesheet" href="animations3d.css">
+  <link rel="stylesheet" href="agrigo-premium.css">
+  <link rel="stylesheet" href="css/mobile-home.css">
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <header class="navbar">
+    <div class="nav-container">
+      <a href="index.html" class="logo">
+        <img class="brand-logo" src="agrigo-logo.svg" alt="AgriGo" width="282" height="64">
+      </a>
+      <nav class="nav-links">
+        <a href="#home" data-i18n="nav_home">Home</a>
+        <a href="/terms.html">Terms &amp; Conditions</a>
+        <a href="/privacy.html">Privacy Policy</a>
+        <a href="#products" data-i18n="nav_products">Products</a>
+        <a href="#grouping" data-i18n="nav_grouping">Farmer Pooling</a>
+        <a href="#how-it-works" data-i18n="nav_how_it_works">How It Works</a>
+        <a href="#benefits" data-i18n="nav_benefits">Why AgriGo</a>
+      </nav>
+      <div class="nav-actions" id="nav-actions">
+        <button type="button" id="lang-toggle-btn" class="lang-toggle-btn" title="भाषा बदला / Change Language">
+          <span class="lang-icon">🌐</span> <span id="current-lang-label">मराठी</span>
+        </button>
+        <a href="/login.html" class="btn btn-secondary" id="nav-login-btn" data-i18n="nav_login">Login</a>
+        <a href="#roles" class="btn btn-primary" id="nav-register-btn" data-i18n="nav_get_started">Get Started</a>
+      </div>
+      <button class="hamburger" id="mobile-menu-btn" aria-label="Toggle navigation">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile app home: compact marketplace-first experience -->
+  <section class="mobile-app-home" aria-label="AgriGo mobile home">
+    <div class="mobile-home-topbar">
+      <a href="index.html" class="mobile-home-brand"><img src="agrigo-logo.svg" alt="AgriGo"></a>
+      <a class="mobile-home-account" href="login.html" aria-label="Open account">◯</a>
+    </div>
+    <div class="mobile-home-location">
+      <span>Delivering to</span>
+      <strong>📍 Pune, Maharashtra <small>⌄</small></strong>
+    </div>
+    <a href="products.html" class="mobile-home-search"><span>⌕</span><span>Search fresh vegetables, grains...</span><b>☷</b></a>
+    <div class="mobile-home-promo">
+      <div>
+        <span>FARM-FRESH DEALS</span>
+        <h1>Fresh from the soil.<br><em>Fair for every home.</em></h1>
+        <a href="products.html">Shop fresh produce <b>→</b></a>
+      </div>
+      <div class="mobile-home-promo-art" aria-hidden="true">🌾<small>🌱</small></div>
+    </div>
+    <div class="mobile-home-section-head"><div><span>SHOP BY CATEGORY</span><h2>What are you looking for?</h2></div><a href="products.html">See all</a></div>
+    <div class="mobile-home-categories">
+      <a href="products.html?category=vegetables"><i>🥕</i><span>Vegetables</span></a>
+      <a href="products.html?category=fruits"><i>🍎</i><span>Fruits</span></a>
+      <a href="products.html?category=grains"><i>🌾</i><span>Grains</span></a>
+      <a href="products.html?category=pulses"><i>🥣</i><span>Pulses</span></a>
+      <a href="products.html?category=oilseeds"><i>🌻</i><span>Oilseeds</span></a>
+    </div>
+    <div class="mobile-home-benefits">
+      <div><b>✓</b><span><strong>Verified farmers</strong>Trusted local growers</span></div>
+      <div><b>✓</b><span><strong>Fair pricing</strong>Direct from farms</span></div>
+      <div><b>✓</b><span><strong>Secure checkout</strong>Protected payments</span></div>
+    </div>
+    <a href="products.html" class="mobile-home-shop-button">Browse all farm produce <b>→</b></a>
+    <a href="farmer/farmer-registration.html" class="mobile-home-sell-link">Are you a farmer? <strong>Sell on AgriGo</strong> →</a>
+    <nav class="mobile-home-nav" aria-label="App navigation">
+      <a class="active" href="index.html"><span>⌂</span><small>Home</small></a>
+      <a href="products.html"><span>⌕</span><small>Shop</small></a>
+      <a href="login.html"><span>◯</span><small>Account</small></a>
+    </nav>
+  </section>
+
+  <!-- HERO SECTION -->
+  <section id="home" class="hero">
+    <canvas id="particle-canvas"></canvas>
+    <div class="container hero-grid">
+      <div class="hero-content">
+        <div class="badge" data-i18n="hero_badge">DIRECT FARM MARKETPLACE</div>
+        <h1 class="hero-title" data-i18n="hero_title">From Farm<br>to Market,<br><span class="highlight">Directly.</span></h1>
+        <p class="hero-desc" data-i18n="hero_desc">AgriGo connects farmers directly with customers and businesses, creating a transparent, accessible, and high-efficiency agricultural marketplace.</p>
+        <div class="hero-buttons">
+          <a href="#roles" class="btn btn-primary btn-lg" data-i18n="hero_btn_join">Join AgriGo</a>
+          <a href="#products" class="btn btn-outline btn-lg" data-i18n="hero_btn_explore">Explore Products</a>
+        </div>
+      </div>
+      <div class="hero-media">
+        <div class="hero-img-wrapper">
+          <img src="https://images.stockcake.com/public/4/4/f/44fcd85f-95bd-48ae-8b46-c57f13ebf796/farmer-holding-vegetables-stockcake.jpg" alt="Indian farmer holding fresh green produce in field" class="hero-img">
+          <div class="float-card card-1">
+            <span class="float-num">500+</span>
+            <span class="float-label" data-i18n="stat_farmers">Verified Farmers</span>
+          </div>
+          <div class="float-card card-2">
+            <span class="float-num">100%</span>
+            <span class="float-label" data-i18n="stat_fresh">Fresh Produce</span>
+          </div>
+          <div class="float-card card-3">
+            <span class="float-num">Bulk</span>
+            <span class="float-label" data-i18n="stat_bulk">Direct Buyers</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROLE SELECTION -->
+  <section id="roles" class="roles-section">
+    <div class="container">
+      <div class="section-header center reveal-3d">
+        <h2 data-i18n="roles_header">Who are you?</h2>
+          <p data-i18n="roles_subheader">Choose how you want to use AgriGo to get started.</p>
+      </div>
+      <div class="roles-grid">
+        <div class="role-card" data-url="farmer/farmer-registration.html">
+          <div class="role-img-wrap">
+            <img src="https://images.unsplash.com/photo-1595974482597-4b8da8879bc5?auto=format&fit=crop&w=800&q=80" alt="Farmer in vegetable field">
+          </div>
+          <div class="role-icon-wrapper">
+            <div class="role-icon-circle">🌾</div>
+          </div>
+          <div class="role-body">
+            <span class="role-tag" data-i18n="role_farmer_tag">FARMER</span>
+            <h3 data-i18n="role_farmer_title">Sell your produce directly</h3>
+            <p data-i18n="role_farmer_desc">List your agricultural products and reach retail customers and commercial buyers without unnecessary middlemen.</p>
+            <a href="farmer/farmer-registration.html" class="btn btn-primary btn-block role-btn" data-i18n="role_farmer_btn">Register as Farmer <span class="arrow">&rarr;</span></a>
+          </div>
+        </div>
+
+        <div class="role-card" data-url="customer/customer-registration.html">
+          <div class="role-img-wrap">
+            <img src="https://images.unsplash.com/photo-1610348725531-843dff563e2c?auto=format&fit=crop&w=800&q=80" alt="Fresh vegetable basket">
+          </div>
+          <div class="role-icon-wrapper">
+            <div class="role-icon-circle">🛒</div>
+          </div>
+          <div class="role-body">
+            <span class="role-tag" data-i18n="role_customer_tag">CUSTOMER</span>
+            <h3 data-i18n="role_customer_title">Buy fresh from farms</h3>
+            <p data-i18n="role_customer_desc">Discover fresh vegetables, fruits, grains and farm produce directly from verified local growers.</p>
+            <a href="customer/customer-registration.html" class="btn btn-primary btn-block role-btn" data-i18n="role_customer_btn">Register as Customer <span class="arrow">&rarr;</span></a>
+          </div>
+        </div>
+
+        <div class="role-card" data-url="company/company-registration.html">
+          <div class="role-img-wrap">
+            <img src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=800&q=80" alt="Agricultural warehouse procurement">
+          </div>
+          <div class="role-icon-wrapper">
+            <div class="role-icon-circle">🏭</div>
+          </div>
+          <div class="role-body">
+            <span class="role-tag" data-i18n="role_company_tag">COMPANY</span>
+            <h3 data-i18n="role_company_title">Source in bulk</h3>
+            <p data-i18n="role_company_desc">Find reliable farmers and aggregate agricultural produce to fulfill large procurement and commercial requirements.</p>
+            <a href="company/company-registration.html" class="btn btn-primary btn-block role-btn" data-i18n="role_company_btn">Register as Company <span class="arrow">&rarr;</span></a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRODUCT SHOWCASE -->
+  <section id="products" class="products-section">
+    <div class="container">
+      <div class="section-header reveal-3d">
+        <h2 data-i18n="products_header">Fresh & Quality Produce</h2>
+        <p data-i18n="products_subheader">From everyday vegetables to bulk agricultural commodities.</p>
+      </div>
+      <div class="product-grid">
+        <div class="product-card">
+          <img src="https://images.unsplash.com/photo-1592924357228-91a4daadcfea?auto=format&fit=crop&w=600&q=80" alt="Tomato">
+          <div class="product-details">
+            <span class="cat-pill perishable" data-i18n="cat_perishable">Perishable</span>
+            <h4>Tomato</h4>
+            <p class="grade">Grade A Fresh</p>
+            <div class="product-meta">
+              <span><strong>Qty:</strong> 250 kg</span>
+              <span><strong>Loc:</strong> Satara, MH</span>
+            </div>
+            <button class="btn btn-outline btn-sm btn-block" data-i18n="btn_view_product">View Product &rarr;</button>
+          </div>
+        </div>
+
+        <div class="product-card">
+          <a href="https://www.shutterstock.com/search/red-onion" target="_blank">
+            <img src="red_onion.png" alt="Red Onion">
+          </a>
+          <div class="product-details">
+            <span class="cat-pill perishable" data-i18n="cat_perishable">Perishable</span>
+            <h4>Red Onion</h4>
+            <p class="grade">Export Quality</p>
+            <div class="product-meta">
+              <span><strong>Qty:</strong> 1,200 kg</span>
+              <span><strong>Loc:</strong> Nashik, MH</span>
+            </div>
+            <a href="https://www.shutterstock.com/search/red-onion" target="_blank" class="btn btn-outline btn-sm btn-block" style="text-align: center;">View on Shutterstock &rarr;</a>
+          </div>
+        </div>
+
+        <div class="product-card">
+          <img src="https://images.unsplash.com/photo-1518977676601-b53f82aba655?auto=format&fit=crop&w=600&q=80" alt="Potato">
+          <div class="product-details">
+            <span class="cat-pill perishable" data-i18n="cat_perishable">Perishable</span>
+            <h4>Potato</h4>
+            <p class="grade">Standard Grade</p>
+            <div class="product-meta">
+              <span><strong>Qty:</strong> 800 kg</span>
+              <span><strong>Loc:</strong> Pune, MH</span>
+            </div>
+            <button class="btn btn-outline btn-sm btn-block" data-i18n="btn_view_product">View Product &rarr;</button>
+          </div>
+        </div>
+
+        <div class="product-card">
+          <img src="https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?auto=format&fit=crop&w=600&q=80" alt="Wheat">
+          <div class="product-details">
+            <span class="cat-pill non-perishable" data-i18n="cat_non_perishable">Non-Perishable</span>
+            <h4>Lokwan Wheat</h4>
+            <p class="grade">Premium Grade</p>
+            <div class="product-meta">
+              <span><strong>Qty:</strong> 500 kg</span>
+              <span><strong>Loc:</strong> Kolhapur, MH</span>
+            </div>
+            <button class="btn btn-outline btn-sm btn-block" data-i18n="btn_view_product">View Product &rarr;</button>
+          </div>
+        </div>
+
+        <div class="product-card">
+          <img src="https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=600&q=80" alt="Rice">
+          <div class="product-details">
+            <span class="cat-pill non-perishable" data-i18n="cat_non_perishable">Non-Perishable</span>
+            <h4>Basmati Rice</h4>
+            <p class="grade">Superfine Grade</p>
+            <div class="product-meta">
+              <span><strong>Qty:</strong> 2,000 kg</span>
+              <span><strong>Loc:</strong> Bhandara, MH</span>
+            </div>
+            <button class="btn btn-outline btn-sm btn-block" data-i18n="btn_view_product">View Product &rarr;</button>
+          </div>
+        </div>
+
+        <div class="product-card">
+          <a href="https://www.istockphoto.com/photos/tur-dal" target="_blank">
+            <img src="tur_dal.png" alt="Tur Dal">
+          </a>
+          <div class="product-details">
+            <span class="cat-pill non-perishable" data-i18n="cat_non_perishable">Non-Perishable</span>
+            <h4>Tur Dal (Pigeon Pea)</h4>
+            <p class="grade">Organic Polished</p>
+            <div class="product-meta">
+              <span><strong>Qty:</strong> 600 kg</span>
+              <span><strong>Loc:</strong> Latur, MH</span>
+            </div>
+            <a href="https://www.istockphoto.com/photos/tur-dal" target="_blank" class="btn btn-outline btn-sm btn-block" style="text-align: center;">View on iStockPhoto &rarr;</a>
+          </div>
+        </div>
+
+        <div class="product-card">
+          <a href="https://www.amazon.in/Value-Life-SOYA-Bean-Yellow/dp/B084DQVGJL" target="_blank">
+            <img src="yellow_soybean.png" alt="Yellow Soybean">
+          </a>
+          <div class="product-details">
+            <span class="cat-pill non-perishable" data-i18n="cat_non_perishable">Non-Perishable</span>
+            <h4>Yellow Soybean</h4>
+            <p class="grade">Commercial Grade</p>
+            <div class="product-meta">
+              <span><strong>Qty:</strong> 3,500 kg</span>
+              <span><strong>Loc:</strong> Sangli, MH</span>
+            </div>
+            <a href="https://www.amazon.in/Value-Life-SOYA-Bean-Yellow/dp/B084DQVGJL" target="_blank" class="btn btn-outline btn-sm btn-block" style="text-align: center;">View on Amazon &rarr;</a>
+          </div>
+        </div>
+
+        <div class="product-card">
+          <a href="https://stock.adobe.com/search?k=sunflower+seeds" target="_blank">
+            <img src="sunflower_seeds.png" alt="Sunflower Seeds">
+          </a>
+          <div class="product-details">
+            <span class="cat-pill non-perishable" data-i18n="cat_non_perishable">Non-Perishable</span>
+            <h4>Sunflower Seeds</h4>
+            <p class="grade">High Oil Content</p>
+            <div class="product-meta">
+              <span><strong>Qty:</strong> 900 kg</span>
+              <span><strong>Loc:</strong> Solapur, MH</span>
+            </div>
+            <a href="https://stock.adobe.com/search?k=sunflower+seeds" target="_blank" class="btn btn-outline btn-sm btn-block" style="text-align: center;">View on Adobe Stock &rarr;</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRODUCE CATEGORIES -->
+  <section class="categories-section">
+    <div class="container grid-2 reveal-scale">
+      <div class="category-banner bg-fresh">
+        <img src="https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=800&q=80" alt="Fresh Vegetables">
+        <div class="cat-overlay">
+          <h3 data-i18n="cat_perish_title">Perishable Produce</h3>
+          <p data-i18n="cat_perish_desc">Fresh vegetables, fruits, leafy greens, and farm produce requiring temperature-controlled & quick fulfillment.</p>
+        </div>
+      </div>
+      <div class="category-banner bg-dry">
+        <img src="non_perishable.jpg" alt="Non-Perishable Commodities">
+        <div class="cat-overlay">
+          <h3 data-i18n="cat_dry_title">Non-Perishable Commodities</h3>
+          <p data-i18n="cat_dry_desc">Grains, pulses, oilseeds, spices, and dried products suitable for warehouse storage and bulk transport.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FARMER GROUPING FEATURE -->
+  <section id="grouping" class="grouping-section">
+    <div class="container">
+      <div class="grouping-wrapper reveal-3d">
+        <div class="grouping-text reveal-left">
+          <span class="badge" data-i18n="grouping_badge">SMART AGGREGATION</span>
+          <h2 data-i18n="grouping_title">One Requirement.<br>Multiple Farmers.</h2>
+          <p data-i18n="grouping_desc">Commercial companies often need large quantities that a single farmer cannot supply alone. AgriGo’s aggregation engine combines produce from multiple local farmers to fulfill bulk orders effortlessly.</p>
+        </div>
+        <div class="grouping-diagram">
+          <div class="node company-node">
+            <div class="node-title" data-i18n="grouping_proc_req">Company Procurement Request</div>
+            <div class="node-metric">5,000 kg Wheat Required</div>
+          </div>
+          <div class="split-lines">
+            <div class="line"></div>
+            <div class="line"></div>
+            <div class="line"></div>
+            <div class="line"></div>
+          </div>
+          <div class="farmer-nodes">
+            <div class="node farmer-sub">Farmer A &bull; 500 kg</div>
+            <div class="node farmer-sub">Farmer B &bull; 1,000 kg</div>
+            <div class="node farmer-sub">Farmer C &bull; 1,500 kg</div>
+            <div class="node farmer-sub">Farmer D &bull; 2,000 kg</div>
+          </div>
+          <div class="total-bar">
+            <span data-i18n="grouping_pool_total">Pool Total: <strong>5,000 kg</strong></span>
+            <span class="status-pass" data-i18n="grouping_status">&#10003; Requirement Fulfilled</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section id="how-it-works" class="how-section">
+    <div class="container">
+      <div class="section-header center reveal-3d">
+        <h2 data-i18n="how_header">How AgriGo Works</h2>
+        <p data-i18n="how_subheader">A streamlined digital workflow built for agricultural trade.</p>
+      </div>
+      <div class="steps-grid">
+        <div class="step-card">
+          <span class="step-num">01</span>
+          <h4 data-i18n="step1_title">Register Account</h4>
+          <p data-i18n="step1_desc">Sign up as a Farmer, Customer, or Bulk Commercial Buyer with verified credentials.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">02</span>
+          <h4 data-i18n="step2_title">List or Find Produce</h4>
+          <p data-i18n="step2_desc">Farmers list harvested lots. Buyers post purchase orders or search active marketplace inventory.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">03</span>
+          <h4 data-i18n="step3_title">Connect & Match</h4>
+          <p data-i18n="step3_desc">Direct negotiations or automated pooling for bulk demand fulfillment.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">04</span>
+          <h4 data-i18n="step4_title">Track & Settle</h4>
+          <p data-i18n="step4_desc">Transparent logistics tracking with secure, direct payment settlements.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BENEFITS -->
+  <section id="benefits" class="benefits-section">
+    <div class="container">
+      <div class="section-header center reveal-3d">
+        <h2 data-i18n="why_header">Why AgriGo?</h2>
+        <p data-i18n="why_subheader">Designed to deliver value across every tier of the supply chain.</p>
+      </div>
+      <div class="benefits-grid">
+        <div class="benefit-card">
+          <div class="b-icon">&#127806;</div>
+          <h3 data-i18n="b1_title">Better Market Access</h3>
+          <p data-i18n="b1_desc">Farmers bypass regional intermediaries and gain direct access to higher-margin retail and bulk buyers nationwide.</p>
+        </div>
+        <div class="benefit-card">
+          <div class="b-icon">&#129383;</div>
+          <h3 data-i18n="b2_title">Fresh Direct Produce</h3>
+          <p data-i18n="b2_desc">Consumers get farm-fresh produce harvested at peak freshness, delivered with complete farm-level traceability.</p>
+        </div>
+        <div class="benefit-card">
+          <div class="b-icon">&#127981;</div>
+          <h3 data-i18n="b3_title">Easy Bulk Procurement</h3>
+          <p data-i18n="b3_desc">Companies access unified supply pools, standardized quality grades, and reliable fulfillment schedules.</p>
+        </div>
+        <div class="benefit-card">
+          <div class="b-icon">&#129309;</div>
+          <h3 data-i18n="b4_title">Transparent Transactions</h3>
+          <p data-i18n="b4_desc">Clear pricing, standardized quality checks, and guaranteed payments built on trust and direct contracts.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RUNNING TICKER -->
+  <div class="running-ticker">
+    <div class="ticker-track">
+      <span data-i18n="ticker_1">Farm Fresh Produce</span>
+      <span data-i18n="ticker_2">Direct from Farmers</span>
+      <span data-i18n="ticker_3">500+ Verified Growers</span>
+      <span data-i18n="ticker_4">Bulk Procurement Made Easy</span>
+      <span data-i18n="ticker_5">Multi-Farmer Aggregation</span>
+      <span data-i18n="ticker_6">Transparent Pricing</span>
+      <span data-i18n="ticker_7">Secure Razorpay Payments</span>
+      <span data-i18n="ticker_8">Quality Graded Products</span>
+      <span data-i18n="ticker_1">Farm Fresh Produce</span>
+      <span data-i18n="ticker_2">Direct from Farmers</span>
+      <span data-i18n="ticker_3">500+ Verified Growers</span>
+      <span data-i18n="ticker_4">Bulk Procurement Made Easy</span>
+      <span data-i18n="ticker_5">Multi-Farmer Aggregation</span>
+      <span data-i18n="ticker_6">Transparent Pricing</span>
+      <span data-i18n="ticker_7">Secure Razorpay Payments</span>
+      <span data-i18n="ticker_8">Quality Graded Products</span>
+    </div>
+  </div>
+
+
+  <section id="business-models" class="roles-section">
+    <div class="container">
+      <div class="section-header center"><span class="badge">OUR SERVICE MODELS</span><h2>Three Ways AgriGo Creates Value</h2><p>Choose the level of support that fits your agricultural trade.</p></div>
+      <div class="roles-grid ks-model-grid">
+        <article class="role-card"><div class="role-body"><span class="role-tag">MODEL 1</span><h3>Direct Marketplace</h3><p>Farmers list produce, prices and available quantities. Buyers discover listings and connect through the platform.</p></div></article>
+        <article class="role-card"><div class="role-body"><span class="role-tag">MODEL 2</span><h3>Managed Sourcing</h3><p>AgriGo coordinates supply from suitable farmers against confirmed buyer requirements, including aggregation and fulfilment coordination.</p></div></article>
+        <article class="role-card"><div class="role-body"><span class="role-tag">MODEL 3 · SUBSCRIPTION</span><h3>Quality and Trust</h3><p>Verified farmer details, produce information, quality grading coordination, logistics coordination and transparent transaction support. Service fees and availability will be disclosed before booking.</p></div></article>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <div class="logo footer-logo">
+          <img class="brand-logo" src="agrigo-logo-light.svg" alt="AgriGo" width="282" height="64">
+        </div>
+        <p data-i18n="footer_tagline">Empowering agricultural ecosystems by connecting farmers directly with markets through digital innovation.</p>
+      </div>
+      <div class="footer-links">
+        <h5 data-i18n="footer_quick_links">Quick Links</h5>
+        <a href="#home" data-i18n="nav_home">Home</a>
+        <a href="#products" data-i18n="nav_products">Marketplace</a>
+        <a href="#grouping" data-i18n="nav_grouping">Farmer Aggregation</a>
+        <a href="#how-it-works" data-i18n="nav_how_it_works">How It Works</a>
+      </div>
+      <div class="footer-links">
+        <h5 data-i18n="footer_reg">Registration</h5>
+        <a href="farmer/farmer-registration.html">Farmer Portal</a>
+        <a href="customer/customer-registration.html">Customer Portal</a>
+        <a href="company/company-registration.html">Company Portal</a>
+      </div>
+      <div class="footer-links">
+        <h5 data-i18n="footer_contact">Contact</h5>
+        <p>Kolhapur, Maharashtra, India</p>
+        <p>Contact details will be published after verification.</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="container">
+        <p data-i18n="footer_rights">&copy; 2026 AgriGo Technologies All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/i18n.js?v=2"></script>
+  <script src="index.js"></script>
+  <script src="animations3d.js"></script>
+</body>
+</html>

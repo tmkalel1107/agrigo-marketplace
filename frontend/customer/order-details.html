@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Order Details & Tracking | AgriGo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/index.css">
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <style>
+    .order-details-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .order-details-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .stepper {
+      display: flex;
+      justify-content: space-between;
+      position: relative;
+      margin: 24px 0 16px;
+    }
+    .stepper::before {
+      content: '';
+      position: absolute;
+      top: 14px;
+      left: 20px;
+      right: 20px;
+      height: 3px;
+      background: var(--border);
+      z-index: 1;
+    }
+    .step-item {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      flex: 1;
+    }
+    .step-node {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: white;
+      border: 3px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      transition: all 0.2s ease;
+    }
+    .step-item.completed .step-node {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: white;
+    }
+    .step-item.active .step-node {
+      background: white;
+      border-color: var(--primary);
+      color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(49, 92, 50, 0.15);
+    }
+    .step-label {
+      font-size: 0.78rem;
+      margin-top: 8px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .step-item.completed .step-label,
+    .step-item.active .step-label {
+      color: var(--text-primary);
+    }
+    .delivery-leg-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .star-rating-input {
+      display: inline-flex;
+      gap: 6px;
+      font-size: 1.5rem;
+      cursor: pointer;
+    }
+    .star-rating-input span {
+      color: #D1D5DB;
+      transition: color 0.15s ease;
+    }
+    .star-rating-input span.selected,
+    .star-rating-input span.hovered {
+      color: #F59E0B;
+    }
+    .payment-action-card {
+      border: 2px solid var(--primary);
+      background: #F4F8F3;
+      border-radius: var(--radius-md);
+      padding: 18px;
+      margin-bottom: 20px;
+    }
+    .countdown-pill {
+      font-family: monospace;
+      font-weight: 700;
+      font-size: 1.05rem;
+      padding: 2px 8px;
+      background: rgba(0, 0, 0, 0.08);
+      border-radius: var(--radius-sm);
+    }
+    .countdown-pill.expired {
+      background: #FFF1F0;
+      color: #CF1322;
+      border: 1px solid #FFA39E;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-layout">
+    <aside id="app-sidebar"></aside>
+
+    <div class="app-main">
+      <header id="app-topbar"></header>
+
+      <main class="app-content">
+        <!-- Navigation Header -->
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:24px;">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <a href="/customer/orders.html" class="btn btn-outline btn-sm">← Back to Orders</a>
+            <div>
+              <h1 id="order-title" style="font-size:1.6rem; margin:0;">Order #...</h1>
+              <span id="order-timestamp" style="font-size:0.85rem; color:var(--text-muted);">Placed on ...</span>
+            </div>
+          </div>
+          <div id="order-header-badges" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;"></div>
+        </div>
+
+        <div id="details-error-box" style="display:none; margin-bottom:20px;"></div>
+
+        <div id="order-main-container">
+          <!-- Loaded dynamically -->
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Rate Farmer Modal -->
+  <div class="modal" id="rate-modal" role="dialog" aria-modal="true" aria-labelledby="rate-modal-title">
+    <div class="modal-card" style="max-width:520px;">
+      <div class="modal-header">
+        <h3 id="rate-modal-title" style="margin:0; font-size:1.2rem;">Rate Farmer Produce & Service</h3>
+        <button type="button" class="modal-close" id="btn-close-rate">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:0.9rem; color:var(--text-secondary); margin-top:0;">
+          Your feedback helps build trust for verified local farmers on AgriGo.
+        </p>
+        <form id="rate-form">
+          <input type="hidden" id="rate-farmer-id">
+          <div style="margin-bottom:16px;">
+            <label style="display:block; font-weight:600; font-size:0.9rem; margin-bottom:4px;">Produce Quality</label>
+            <div class="star-rating-input" data-field="quality" id="stars-quality">
+              <span data-val="1">★</span><span data-val="2">★</span><span data-val="3">★</span><span data-val="4">★</span><span data-val="5">★</span>
+            </div>
+            <input type="hidden" id="rate-val-quality" value="5">
+          </div>
+
+          <div style="margin-bottom:16px;">
+            <label style="display:block; font-weight:600; font-size:0.9rem; margin-bottom:4px;">Farmer Communication</label>
+            <div class="star-rating-input" data-field="communication" id="stars-communication">
+              <span data-val="1">★</span><span data-val="2">★</span><span data-val="3">★</span><span data-val="4">★</span><span data-val="5">★</span>
+            </div>
+            <input type="hidden" id="rate-val-communication" value="5">
+          </div>
+
+          <div style="margin-bottom:16px;">
+            <label style="display:block; font-weight:600; font-size:0.9rem; margin-bottom:4px;">Delivery & Reliability</label>
+            <div class="star-rating-input" data-field="reliability" id="stars-reliability">
+              <span data-val="1">★</span><span data-val="2">★</span><span data-val="3">★</span><span data-val="4">★</span><span data-val="5">★</span>
+            </div>
+            <input type="hidden" id="rate-val-reliability" value="5">
+          </div>
+
+          <div class="form-group" style="margin-bottom:20px;">
+            <label style="display:block; font-weight:600; font-size:0.9rem; margin-bottom:6px;">Review Comments (Optional)</label>
+            <textarea id="rate-comment" class="form-input" rows="3" style="width:100%; resize:vertical;" placeholder="Share your experience with the harvest quality, freshness, and packaging..."></textarea>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end; gap:10px;">
+            <button type="button" class="btn btn-outline" id="btn-cancel-rate">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="btn-submit-rate">Submit Review ⭐</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/cart.js"></script>
+  <script src="/js/payments.js"></script>
+  <script src="/js/shell.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = AgriGo.Auth.user;
+      const role = (user && user.role === 'company') ? 'company' : 'buyer';
+      AgriShell.mount({ role, active: 'orders', title: 'Order Details' });
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const orderId = urlParams.get('id');
+      const autoPayRequested = urlParams.get('pay') === '1';
+
+      const mainContainer = document.getElementById('order-main-container');
+      const errBox = document.getElementById('details-error-box');
+      const orderTitle = document.getElementById('order-title');
+      const orderTimestamp = document.getElementById('order-timestamp');
+      const headerBadges = document.getElementById('order-header-badges');
+
+      const rateModal = document.getElementById('rate-modal');
+      const rateForm = document.getElementById('rate-form');
+
+      let currentOrder = null;
+      let isPaymentProcessing = false;
+      let countdownTimerInterval = null;
+
+      if (!orderId) {
+        AgriUI.renderEmpty(mainContainer, 'No Order Specified', 'Please select an order from your orders list.', '<a href="/customer/orders.html" class="btn btn-primary btn-sm" style="margin-top:10px;">View Orders</a>');
+        return;
+      }
+
+      function getPaymentBadgeHtml(paymentStatus) {
+        switch (paymentStatus) {
+          case 'paid':
+            return '<span class="badge badge-confirmed">💳 Paid</span>';
+          case 'processing':
+            return '<span class="badge" style="background:#E6F7FF; color:#096DD9; border:1px solid #91D5FF;">🔄 Processing</span>';
+          case 'failed':
+            return '<span class="badge" style="background:#FFF1F0; color:#CF1322; border:1px solid #FFA39E;">❌ Payment Failed</span>';
+          case 'refund_pending':
+            return '<span class="badge" style="background:#FFF7E6; color:#D46B08; border:1px solid #FFD591;">↩️ Refund Pending</span>';
+          case 'refunded':
+          case 'partially_refunded':
+            return '<span class="badge" style="background:#F9F0FF; color:#531DAB; border:1px solid #D3ADF7;">↩️ Refunded</span>';
+          case 'pending':
+          default:
+            return '<span class="badge badge-pending">⏳ Payment Pending</span>';
+        }
+      }
+
+      let serverTimeOffset = 0;
+      function getServerNow() {
+        return Date.now() + serverTimeOffset;
+      }
+
+      async function loadOrderDetails() {
+        if (!currentOrder) {
+          AgriUI.renderLoading(mainContainer, 'Loading order details & tracking status...');
+        }
+        errBox.style.display = 'none';
+
+        try {
+          const res = await AgriGo.api.get(`/orders/${orderId}`);
+          if (res.serverTime || res.order?.serverTime) {
+            serverTimeOffset = new Date(res.serverTime || res.order.serverTime).getTime() - Date.now();
+          }
+          currentOrder = res.order;
+          renderOrder(currentOrder);
+
+          // Handle ?pay=1 auto checkout
+          if (autoPayRequested) {
+            // Clean up the URL parameter to avoid repeated popups on reload
+            const cleanUrl = window.location.pathname + '?id=' + encodeURIComponent(orderId);
+            window.history.replaceState({}, document.title, cleanUrl);
+
+            const isExpired = currentOrder.paymentDueBy && new Date(currentOrder.paymentDueBy).getTime() < getServerNow();
+            const canPay = currentOrder.status === 'awaiting_payment' &&
+              ['pending', 'processing', 'failed'].includes(currentOrder.paymentStatus) &&
+              !isExpired;
+
+            if (canPay && !isPaymentProcessing) {
+              startPaymentFlow();
+            }
+          }
+        } catch (err) {
+          errBox.style.display = 'block';
+          AgriUI.renderError(errBox, err.message || 'Failed to fetch order details.');
+          if (!currentOrder) mainContainer.innerHTML = '';
+        }
+      }
+
+      function startPaymentCountdown(dueBy) {
+        if (countdownTimerInterval) clearInterval(countdownTimerInterval);
+        const target = new Date(dueBy).getTime();
+
+        function update() {
+          const remaining = Math.max(0, Math.floor((target - getServerNow()) / 1000));
+          const mins = Math.floor(remaining / 60);
+          const secs = remaining % 60;
+          const formatted = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+          const timerEl = document.getElementById('payment-countdown-timer');
+          if (timerEl) {
+            timerEl.textContent = formatted;
+            if (remaining <= 0) {
+              timerEl.textContent = '00:00 (Expired)';
+              timerEl.classList.add('expired');
+              handleReservationExpiredUI();
+              return true;
+            }
+          }
+          return false;
+        }
+
+        update();
+        countdownTimerInterval = setInterval(() => {
+          if (update()) clearInterval(countdownTimerInterval);
+        }, 1000);
+      }
+
+      function handleReservationExpiredUI() {
+        const payBtns = document.querySelectorAll('.btn-pay-action');
+        payBtns.forEach(btn => {
+          btn.disabled = true;
+          btn.style.opacity = '0.5';
+          btn.textContent = '🔒 Payment Window Expired';
+        });
+
+        const banner = document.getElementById('payment-status-banner');
+        if (banner) {
+          banner.innerHTML = `
+            <div style="background:#FFF1F0; border:1px solid #FFA39E; color:#CF1322; padding:16px 20px; border-radius:var(--radius-md); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+              <div style="display:flex; align-items:center; gap:12px;">
+                <span style="font-size:1.6rem;">⚠️</span>
+                <div>
+                  <strong style="font-size:1.05rem; display:block;">Payment Reservation Expired</strong>
+                  <span style="font-size:0.88rem; color:#A8071A;">
+                    The payment window closed and reserved stock was released back to the marketplace.
+                  </span>
+                </div>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm btn-reorder-action" style="font-weight:700;">
+                🛒 Reorder Items
+              </button>
+            </div>
+          `;
+          const reorderBtn = banner.querySelector('.btn-reorder-action');
+          if (reorderBtn) reorderBtn.addEventListener('click', handleReorder);
+        }
+      }
+
+      async function handleReorder() {
+        if (!currentOrder || !currentOrder.items) return;
+        AgriUI.toast('Checking current product availability...', 'info');
+
+        let addedCount = 0;
+        let unavailable = [];
+
+        for (const item of currentOrder.items) {
+          try {
+            const pId = item.productId || item.product;
+            const res = await AgriGo.api.get(`/products/${pId}`);
+            const fresh = res.product;
+            if (fresh && fresh.status === 'active' && fresh.quantityKg > 0) {
+              const qtyToAdd = Math.min(item.quantityKg, fresh.quantityKg);
+              AgriCart.add(fresh, qtyToAdd);
+              addedCount++;
+            } else {
+              unavailable.push(item.productName || 'produce');
+            }
+          } catch (e) {
+            unavailable.push(item.productName || 'produce');
+          }
+        }
+
+        if (addedCount > 0) {
+          AgriUI.toast(`Added ${addedCount} items back to your cart!`, 'success');
+          if (unavailable.length > 0) {
+            AgriUI.toast(`Note: ${unavailable.join(', ')} is currently out of stock.`, 'warning');
+          }
+          setTimeout(() => {
+            window.location.href = '/customer/cart.html';
+          }, 800);
+        } else {
+          AgriUI.toast('Produce is currently out of stock. Please browse fresh listings.', 'warning');
+        }
+      }
+
+      function startPaymentFlow() {
+        if (isPaymentProcessing) return;
+        isPaymentProcessing = true;
+
+        const payBtns = document.querySelectorAll('.btn-pay-action');
+        payBtns.forEach(btn => {
+          btn.disabled = true;
+          btn.dataset.origText = btn.innerHTML;
+          btn.innerHTML = '⏳ Processing Payment...';
+        });
+
+        const statusFeedback = document.getElementById('payment-feedback-msg');
+        if (statusFeedback) {
+          statusFeedback.style.display = 'block';
+          statusFeedback.textContent = 'Contacting payment gateway...';
+        }
+
+        AgriPay.startCheckout(orderId, {
+          onPending: (msg) => {
+            if (statusFeedback) {
+              statusFeedback.style.display = 'block';
+              statusFeedback.textContent = msg;
+            }
+          },
+          onSuccess: async (data) => {
+            isPaymentProcessing = false;
+            AgriUI.toast('Payment verified successfully! Your order is confirmed.', 'success');
+            await loadOrderDetails();
+          },
+          onFailure: (err) => {
+            isPaymentProcessing = false;
+            payBtns.forEach(btn => {
+              btn.disabled = false;
+              btn.innerHTML = btn.dataset.origText || '💳 Pay Securely';
+            });
+            if (statusFeedback) {
+              statusFeedback.style.display = 'block';
+              statusFeedback.textContent = `Payment issue: ${err.message || 'Payment not completed.'}`;
+              statusFeedback.style.color = 'var(--error)';
+            }
+            AgriUI.toast(err.message || 'Payment was declined or cancelled. You can retry.', 'error');
+            loadOrderDetails();
+          },
+          onDismiss: () => {
+            isPaymentProcessing = false;
+            payBtns.forEach(btn => {
+              btn.disabled = false;
+              btn.innerHTML = btn.dataset.origText || '💳 Pay Securely';
+            });
+            if (statusFeedback) {
+              statusFeedback.style.display = 'none';
+            }
+            AgriUI.toast('Checkout was closed. You can retry payment anytime before expiry.', 'info');
+          },
+        }).catch(err => {
+          isPaymentProcessing = false;
+          payBtns.forEach(btn => {
+            btn.disabled = false;
+            btn.innerHTML = btn.dataset.origText || '💳 Pay Securely';
+          });
+          if (err.status === 410 || err.message?.includes('expired')) {
+            handleReservationExpiredUI();
+          }
+        });
+      }
+
+      function renderOrder(order) {
+        const e = AgriUI.escapeHtml;
+        const shortId = (order._id ? order._id.slice(-6).toUpperCase() : (order.id || '')).toUpperCase();
+        orderTitle.textContent = `Order #${shortId}`;
+        orderTimestamp.textContent = `Placed on ${AgriUI.formatDate(order.createdAt)}`;
+
+        // Separate badges for Payment status and Delivery status
+        const paymentBadge = getPaymentBadgeHtml(order.paymentStatus);
+        const deliveryBadge = AgriUI.statusBadge(order.status);
+        headerBadges.innerHTML = `
+          ${paymentBadge}
+          ${deliveryBadge}
+        `;
+
+        const isExpired = order.paymentDueBy && new Date(order.paymentDueBy).getTime() < getServerNow();
+        const isAwaiting = order.status === 'awaiting_payment';
+        const canCancel = ['awaiting_payment', 'pending', 'confirmed'].includes(order.status);
+        
+        // canPay must be true only for status awaiting_payment && paymentStatus in (pending, processing, failed) && not expired
+        const canPay = isAwaiting && ['pending', 'processing', 'failed'].includes(order.paymentStatus) && !isExpired;
+        const isDelivered = order.status === 'delivered';
+
+        const farmersMap = new Map();
+        (order.items || []).forEach(it => {
+          const fId = it.farmer;
+          if (!farmersMap.has(fId)) {
+            farmersMap.set(fId, {
+              id: fId,
+              name: it.farmerName || 'Verified Farmer',
+              items: [],
+              isDelivered: it.farmerStatus === 'delivered' || isDelivered
+            });
+          }
+          farmersMap.get(fId).items.push(it);
+        });
+
+        // Dynamic State Banners
+        let stateBannerHtml = '';
+        if (order.paymentStatus === 'paid') {
+          stateBannerHtml = `
+            <div id="payment-status-banner" style="background:#EAF2E4; border:1px solid #C4DEC0; color:#214625; padding:16px 20px; border-radius:var(--radius-md); margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+              <div style="display:flex; align-items:center; gap:12px;">
+                <span style="font-size:1.6rem;">✅</span>
+                <div>
+                  <strong style="font-size:1.05rem; display:block;">Payment Confirmed & Verified</strong>
+                  <span style="font-size:0.88rem; color:#2E6033;">
+                    ${order.paidAmountPaise ? `Paid ${AgriUI.formatINR(order.paidAmountPaise / 100)} securely.` : 'Your payment has been received.'}
+                    Produce orders have been dispatched to local farmers for harvest and pickup scheduling.
+                  </span>
+                </div>
+              </div>
+            </div>
+          `;
+        } else if (order.paymentStatus === 'refund_pending') {
+          stateBannerHtml = `
+            <div id="payment-status-banner" style="background:#FFFBEB; border:1px solid #FDE68A; color:#92400E; padding:16px 20px; border-radius:var(--radius-md); margin-bottom:20px; display:flex; align-items:center; gap:12px;">
+              <span style="font-size:1.6rem;">↩️</span>
+              <div>
+                <strong style="font-size:1.05rem; display:block;">Refund in Progress</strong>
+                <span style="font-size:0.88rem; color:#B45309;">
+                  Payment was received after stock reservation expired. A full refund has been initiated to your original payment method.
+                </span>
+              </div>
+            </div>
+          `;
+        } else if (order.paymentStatus === 'refunded' || order.paymentStatus === 'partially_refunded') {
+          stateBannerHtml = `
+            <div id="payment-status-banner" style="background:#F9F0FF; border:1px solid #D3ADF7; color:#531DAB; padding:16px 20px; border-radius:var(--radius-md); margin-bottom:20px; display:flex; align-items:center; gap:12px;">
+              <span style="font-size:1.6rem;">↩️</span>
+              <div>
+                <strong style="font-size:1.05rem; display:block;">Payment Refunded</strong>
+                <span style="font-size:0.88rem; color:#531DAB;">
+                  This order has been refunded back to your account.
+                </span>
+              </div>
+            </div>
+          `;
+        } else if (isExpired || (isAwaiting && order.status === 'cancelled')) {
+          stateBannerHtml = `
+            <div id="payment-status-banner" style="background:#FFF1F0; border:1px solid #FFA39E; color:#CF1322; padding:16px 20px; border-radius:var(--radius-md); margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+              <div style="display:flex; align-items:center; gap:12px;">
+                <span style="font-size:1.6rem;">⚠️</span>
+                <div>
+                  <strong style="font-size:1.05rem; display:block;">Payment Window Expired</strong>
+                  <span style="font-size:0.88rem; color:#A8071A;">
+                    The payment window closed. Stock was safely released back to the farm inventory.
+                  </span>
+                </div>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm btn-reorder-action" style="font-weight:700;">
+                🛒 Reorder Items
+              </button>
+            </div>
+          `;
+        } else if (order.paymentStatus === 'failed') {
+          stateBannerHtml = `
+            <div id="payment-status-banner" style="background:#FFF1F0; border:1px solid #FFA39E; color:#CF1322; padding:16px 20px; border-radius:var(--radius-md); margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+              <div style="display:flex; align-items:center; gap:12px;">
+                <span style="font-size:1.6rem;">❌</span>
+                <div>
+                  <strong style="font-size:1.05rem; display:block;">Payment Declined or Failed</strong>
+                  <span style="font-size:0.88rem; color:#A8071A;">
+                    Your previous payment attempt was declined. Stock remains reserved for you until <span id="payment-countdown-timer" class="countdown-pill">--:--</span>.
+                  </span>
+                </div>
+              </div>
+              ${canPay ? `
+                <button type="button" class="btn btn-primary btn-sm btn-pay-action" style="font-weight:700;">
+                  🔄 Retry Payment (${AgriUI.formatINR(order.totalAmount)})
+                </button>
+              ` : ''}
+            </div>
+          `;
+        } else if (isAwaiting) {
+          stateBannerHtml = `
+            <div id="payment-status-banner" style="background:#FFFBEB; border:1px solid #FDE68A; color:#92400E; padding:16px 20px; border-radius:var(--radius-md); margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+              <div style="display:flex; align-items:center; gap:12px;">
+                <span style="font-size:1.6rem;">⏳</span>
+                <div>
+                  <strong style="font-size:1.05rem; display:block;">
+                    Awaiting payment — expires in <span id="payment-countdown-timer" class="countdown-pill">--:--</span>
+                  </strong>
+                  <span style="font-size:0.88rem; color:#B45309;">
+                    Produce stock is atomically reserved for your order. Complete payment to confirm harvest delivery.
+                  </span>
+                </div>
+              </div>
+              ${canPay ? `
+                <button type="button" class="btn btn-primary btn-sm btn-pay-action" id="btn-banner-pay" style="font-weight:700;">
+                  🔒 Pay ${AgriUI.formatINR(order.totalAmount)} securely
+                </button>
+              ` : ''}
+            </div>
+          `;
+        }
+
+        mainContainer.innerHTML = `
+          ${stateBannerHtml}
+          <div class="order-details-grid">
+            <!-- Left Column: Items & Delivery Tracker -->
+            <div>
+              <!-- Items Card -->
+              <div class="card" style="margin-bottom:24px;">
+                <div class="card-header">
+                  <h3 style="font-size:1.15rem; margin:0;">Ordered Produce Items</h3>
+                  <span style="font-size:0.85rem; color:var(--text-muted);">${(order.items || []).length} items total</span>
+                </div>
+                <div class="table-responsive">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Produce</th>
+                        <th>Farmer</th>
+                        <th>Qty</th>
+                        <th>Rate</th>
+                        <th>Line Total</th>
+                        <th>Farmer Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${(order.items || []).map(item => `
+                        <tr>
+                          <td><strong>${e(item.productName || 'Produce')}</strong></td>
+                          <td>👨‍🌾 ${e(item.farmerName || 'Farmer')}</td>
+                          <td>${Number(item.quantityKg || 0).toLocaleString()} kg</td>
+                          <td>₹${Number(item.pricePerKg || 0)}/kg</td>
+                          <td><strong>${AgriUI.formatINR((item.pricePerKg || 0) * (item.quantityKg || 0))}</strong></td>
+                          <td>${AgriUI.statusBadge(item.farmerStatus || 'pending')}</td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Delivery Tracker Card -->
+              <div class="card" style="margin-bottom:24px;">
+                <div class="card-header">
+                  <h3 style="font-size:1.15rem; margin:0;">🚚 Logistics & Delivery Tracking</h3>
+                </div>
+                ${renderLogisticsDeliveries(order)}
+              </div>
+
+              <!-- Farmer Rating Section (If delivered) -->
+              ${Array.from(farmersMap.values()).some(f => f.isDelivered) ? `
+                <div class="card" style="margin-bottom:24px;">
+                  <div class="card-header">
+                    <h3 style="font-size:1.15rem; margin:0;">⭐ Rate Your Producers</h3>
+                  </div>
+                  <div style="padding:16px;">
+                    <p style="font-size:0.9rem; color:var(--text-secondary); margin-top:0;">
+                      The following farmers have completed their harvest delivery for your order. Submit your rating:
+                    </p>
+                    <div style="display:flex; flex-direction:column; gap:12px;">
+                      ${Array.from(farmersMap.values()).filter(f => f.isDelivered).map(f => `
+                        <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-surface); padding:12px 16px; border-radius:var(--radius-sm);">
+                          <div>
+                            <strong>👨‍🌾 ${e(f.name)}</strong>
+                            <div style="font-size:0.8rem; color:var(--text-muted);">
+                              ${f.items.map(i => `${e(i.productName)} (${Number(i.quantityKg || 0).toLocaleString()} kg)`).join(', ')}
+                            </div>
+                          </div>
+                          <button type="button" class="btn btn-outline btn-sm btn-open-rate" data-farmer-id="${e(f.id)}" data-farmer-name="${e(f.name)}">
+                            ⭐ Rate Farmer
+                          </button>
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Right Column: Summary & Actions -->
+            <div>
+              <div class="card" style="position:sticky; top:90px;">
+                <div class="card-header">
+                  <h3 style="font-size:1.15rem; margin:0;">Order Summary</h3>
+                </div>
+                <div style="padding:20px;">
+                  <div style="display:flex; justify-content:space-between; margin-bottom:10px; font-size:0.95rem;">
+                    <span style="color:var(--text-secondary);">Payment Status:</span>
+                    <span>${paymentBadge}</span>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; margin-bottom:10px; font-size:0.95rem;">
+                    <span style="color:var(--text-secondary);">Fulfillment:</span>
+                    <span>${deliveryBadge}</span>
+                  </div>
+                  <div style="margin-bottom:14px; font-size:0.95rem;">
+                    <span style="color:var(--text-secondary); display:block; margin-bottom:4px;">Delivery Address:</span>
+                    <div style="background:var(--bg-surface); padding:8px 12px; border-radius:var(--radius-sm); font-size:0.88rem;">
+                      📍 ${e(order.deliveryAddress || 'Address on file')}
+                    </div>
+                  </div>
+
+                  <div style="border-top:1px solid var(--border); padding-top:14px; margin-top:14px; display:flex; justify-content:space-between; align-items:center;">
+                    <span style="font-weight:600; font-size:1.05rem;">Total Amount:</span>
+                    <span style="font-weight:700; font-size:1.3rem; color:var(--primary);">${AgriUI.formatINR(order.totalAmount)}</span>
+                  </div>
+
+                  <!-- Actions Strip -->
+                  <div style="margin-top:20px; display:flex; flex-direction:column; gap:10px;">
+                    ${canPay ? `
+                      <button type="button" class="btn btn-primary btn-pay-action" id="btn-open-pay" style="width:100%; padding:14px; font-weight:700; font-size:1rem;">
+                        🔒 Pay ${AgriUI.formatINR(order.totalAmount)} securely
+                      </button>
+                      <div id="payment-feedback-msg" style="display:none; text-align:center; font-size:0.85rem; color:var(--text-secondary);"></div>
+                    ` : ''}
+
+                    ${isExpired && !['paid', 'confirmed', 'delivered'].includes(order.status) ? `
+                      <button type="button" class="btn btn-primary btn-reorder-action" style="width:100%; padding:12px; font-weight:700;">
+                        🛒 Reorder Items
+                      </button>
+                    ` : ''}
+
+                    ${canCancel ? `
+                      <button type="button" class="btn btn-outline" id="btn-cancel-order" style="width:100%; color:var(--error); border-color:var(--error);">
+                        🚫 Cancel Order
+                      </button>
+                    ` : ''}
+                  </div>
+
+                  ${order.status === 'cancelled' ? `
+                    <div style="margin-top:16px; background:#FFF1F0; border:1px solid #FFA39E; border-radius:var(--radius-sm); padding:10px 12px; font-size:0.85rem; color:#CF1322;">
+                      ℹ️ This order was cancelled. Reserved inventory was restored back to the farm inventory.
+                    </div>
+                  ` : ''}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        // Bind Pay Buttons
+        const payBtns = mainContainer.querySelectorAll('.btn-pay-action');
+        payBtns.forEach(btn => {
+          btn.addEventListener('click', () => startPaymentFlow());
+        });
+
+        // Bind Reorder Buttons
+        const reorderBtns = mainContainer.querySelectorAll('.btn-reorder-action');
+        reorderBtns.forEach(btn => {
+          btn.addEventListener('click', () => handleReorder());
+        });
+
+        // Countdown timer initialization
+        if (isAwaiting && order.paymentDueBy && !isExpired) {
+          startPaymentCountdown(order.paymentDueBy);
+        }
+
+        // Cancel order button
+        const btnCancelOrder = document.getElementById('btn-cancel-order');
+        if (btnCancelOrder) {
+          btnCancelOrder.addEventListener('click', async () => {
+            if (!confirm('Are you sure you want to cancel this order? Any reserved inventory will be restored immediately.')) return;
+
+            btnCancelOrder.disabled = true;
+            btnCancelOrder.textContent = 'Cancelling...';
+
+            try {
+              await AgriGo.api.post(`/orders/${orderId}/cancel`, {});
+              AgriUI.toast('Order cancelled successfully.', 'info');
+              await loadOrderDetails();
+            } catch (err) {
+              btnCancelOrder.disabled = false;
+              btnCancelOrder.textContent = '🚫 Cancel Order';
+              AgriUI.toast(err.message || 'Failed to cancel order.', 'error');
+            }
+          });
+        }
+
+        // Star rating bindings
+        mainContainer.querySelectorAll('.btn-open-rate').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const fId = btn.getAttribute('data-farmer-id');
+            const fName = btn.getAttribute('data-farmer-name');
+            document.getElementById('rate-farmer-id').value = fId;
+            document.getElementById('rate-modal-title').textContent = `Rate Producer: ${fName}`;
+            AgriUI.openModal(rateModal);
+          });
+        });
+      }
+
+      function renderLogisticsDeliveries(order) {
+        const deliveries = order.deliveries || [];
+        if (!deliveries.length) {
+          return `
+            <div style="padding:20px; text-align:center; color:var(--text-muted); font-size:0.9rem;">
+              Logistics dispatch and carrier allocation will be initiated upon payment confirmation.
+            </div>
+          `;
+        }
+
+        const STEPS = ['pending', 'assigned', 'pickup_scheduled', 'picked_up', 'in_transit', 'delivered'];
+        const STEP_LABELS = ['Pending', 'Assigned', 'Pickup Ready', 'Picked Up', 'In Transit', 'Delivered'];
+
+        return deliveries.map((d, idx) => {
+          const currentStepIdx = STEPS.indexOf(d.status) !== -1 ? STEPS.indexOf(d.status) : 0;
+
+          return `
+            <div class="delivery-leg-card">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <strong style="font-size:0.95rem;">Delivery Route Leg #${idx + 1}</strong>
+                <span class="badge ${d.status === 'delivered' ? 'badge-confirmed' : 'badge-pending'}">${d.status.replace('_', ' ').toUpperCase()}</span>
+              </div>
+
+              <!-- Stepper -->
+              <div class="stepper">
+                ${STEPS.map((step, sIdx) => {
+                  const isCompleted = sIdx < currentStepIdx;
+                  const isActive = sIdx === currentStepIdx;
+                  const cls = isCompleted ? 'completed' : isActive ? 'active' : '';
+                  return `
+                    <div class="step-item ${cls}">
+                      <div class="step-node">${isCompleted ? '✓' : (sIdx + 1)}</div>
+                      <span class="step-label">${STEP_LABELS[sIdx]}</span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <div style="margin-top:16px; font-size:0.85rem; color:var(--text-secondary); display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:8px;">
+                <div>🏢 <strong>Provider:</strong> ${AgriUI.escapeHtml(d.providerName || d.carrier || 'AgriGo Direct Network')}</div>
+                <div>🚚 <strong>Vehicle:</strong> ${AgriUI.escapeHtml(d.vehicle || d.vehicleNumber || 'Assigned on pickup')}</div>
+                <div>👤 <strong>Driver:</strong> ${d.driverName ? `${AgriUI.escapeHtml(d.driverName)} (${AgriUI.escapeHtml(d.driverPhone || '')})` : 'Scheduling'}</div>
+                <div>📅 <strong>ETA:</strong> ${(d.expectedDeliveryDate || d.estimatedDelivery) ? AgriUI.formatDate(d.expectedDeliveryDate || d.estimatedDelivery) : 'Standard 24-48h'}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Star rating interaction setup
+      function initStars(containerId, inputId) {
+        const cont = document.getElementById(containerId);
+        const inp = document.getElementById(inputId);
+        const stars = cont.querySelectorAll('span');
+
+        function setStars(val) {
+          stars.forEach(s => {
+            const v = parseInt(s.getAttribute('data-val'), 10);
+            if (v <= val) s.classList.add('selected');
+            else s.classList.remove('selected');
+          });
+          inp.value = val;
+        }
+
+        setStars(5);
+
+        stars.forEach(s => {
+          s.addEventListener('mouseenter', () => {
+            const v = parseInt(s.getAttribute('data-val'), 10);
+            stars.forEach(st => {
+              if (parseInt(st.getAttribute('data-val'), 10) <= v) st.classList.add('hovered');
+              else st.classList.remove('hovered');
+            });
+          });
+          s.addEventListener('mouseleave', () => {
+            stars.forEach(st => st.classList.remove('hovered'));
+          });
+          s.addEventListener('click', () => {
+            const v = parseInt(s.getAttribute('data-val'), 10);
+            setStars(v);
+          });
+        });
+      }
+
+      initStars('stars-quality', 'rate-val-quality');
+      initStars('stars-communication', 'rate-val-communication');
+      initStars('stars-reliability', 'rate-val-reliability');
+
+      // Rate Modal events
+      document.getElementById('btn-close-rate').addEventListener('click', () => AgriUI.closeModal(rateModal));
+      document.getElementById('btn-cancel-rate').addEventListener('click', () => AgriUI.closeModal(rateModal));
+
+      rateForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const farmerId = document.getElementById('rate-farmer-id').value;
+        const quality = parseInt(document.getElementById('rate-val-quality').value, 10);
+        const communication = parseInt(document.getElementById('rate-val-communication').value, 10);
+        const reliability = parseInt(document.getElementById('rate-val-reliability').value, 10);
+        const comment = document.getElementById('rate-comment').value.trim();
+        const submitBtn = document.getElementById('btn-submit-rate');
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Submitting Rating...';
+
+        try {
+          await AgriGo.api.post('/ratings', {
+            orderId,
+            farmerId,
+            quality,
+            communication,
+            reliability,
+            comment
+          });
+          AgriUI.closeModal(rateModal);
+          AgriUI.toast('Thank you! Your verified rating was submitted.', 'success');
+          await loadOrderDetails();
+        } catch (err) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Submit Review ⭐';
+          if (err.status === 409) {
+            AgriUI.toast('You have already rated this farmer for this order.', 'info');
+            AgriUI.closeModal(rateModal);
+          } else {
+            AgriUI.toast(err.message || 'Failed to submit rating.', 'error');
+          }
+        }
+      });
+
+      await loadOrderDetails();
+    });
+  </script>
+</body>
+</html>

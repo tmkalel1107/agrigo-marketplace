@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Produce Inventory Oversight | AgriGo Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/index.css">
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+
+  <div class="app-layout">
+    <aside id="app-sidebar"></aside>
+
+    <div class="app-main">
+      <header id="app-topbar"></header>
+
+      <main class="app-content">
+        <!-- Header -->
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:24px;">
+          <div>
+            <h1 style="font-size:1.8rem; margin:0 0 6px;">All Platform Harvest Listings</h1>
+            <p style="color:var(--text-secondary); margin:0; font-size:0.95rem;">
+              Full oversight of agricultural inventory, active stock levels, price distributions, and producer locations.
+            </p>
+          </div>
+          <div>
+            <a href="/products.html" class="btn btn-outline btn-sm">🛒 Public Marketplace View</a>
+          </div>
+        </div>
+
+        <!-- Metrics Strip -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:18px; margin-bottom:24px;">
+          <div class="stat-card">
+            <div class="stat-icon">🌾</div>
+            <div class="stat-content">
+              <span class="stat-label">Total Listings</span>
+              <span class="stat-value" id="metric-listings">0</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">⚖️</div>
+            <div class="stat-content">
+              <span class="stat-label">Total Stock (kg)</span>
+              <span class="stat-value" id="metric-stock">0 kg</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">💰</div>
+            <div class="stat-content">
+              <span class="stat-label">Inventory Value</span>
+              <span class="stat-value" id="metric-value">₹0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Search Strip -->
+        <div class="card" style="margin-bottom:20px; padding:12px 20px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div style="min-width:300px; flex:1;">
+              <input type="text" id="product-search" class="form-input" style="padding:6px 12px; font-size:0.9rem;" placeholder="🔍 Search by crop, category, farmer name or city...">
+            </div>
+          </div>
+        </div>
+
+        <div id="products-error-container" style="display:none; margin-bottom:20px;"></div>
+
+        <!-- Inventory Table Card -->
+        <div class="card">
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Produce</th>
+                  <th>Category</th>
+                  <th>Producer (Farmer)</th>
+                  <th>Stock Available</th>
+                  <th>Rate</th>
+                  <th>Grade</th>
+                  <th>Location</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="products-tbody">
+                <!-- Loaded Dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/shell.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      AgriShell.mount({ role: 'admin', active: 'products', title: 'All Products' });
+
+      const tbody = document.getElementById('products-tbody');
+      const errBox = document.getElementById('products-error-container');
+      const searchInput = document.getElementById('product-search');
+
+      let allProducts = [];
+
+      async function loadProducts() {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:32px; color:var(--text-muted);">Loading harvest inventory...</td></tr>`;
+        errBox.style.display = 'none';
+
+        try {
+          const res = await AgriGo.api.get('/admin/products');
+          allProducts = res.products || [];
+
+          updateMetrics(allProducts);
+          renderTable();
+        } catch (err) {
+          errBox.style.display = 'block';
+          AgriUI.renderError(errBox, err.message || 'Failed to load products inventory.');
+          tbody.innerHTML = '';
+        }
+      }
+
+      function updateMetrics(list) {
+        const totalStock = list.reduce((sum, p) => sum + (Number(p.quantityKg) || 0), 0);
+        const totalValue = list.reduce((sum, p) => sum + ((Number(p.quantityKg) || 0) * (Number(p.pricePerKg) || 0)), 0);
+
+        document.getElementById('metric-listings').textContent = list.length;
+        document.getElementById('metric-stock').textContent = `${totalStock.toLocaleString()} kg (${(totalStock/1000).toFixed(1)} T)`;
+        document.getElementById('metric-value').textContent = AgriUI.formatINR(totalValue);
+      }
+
+      function filterProducts() {
+        const query = searchInput.value.toLowerCase().trim();
+
+        return allProducts.filter(p => {
+          if (query) {
+            const name = (p.name || '').toLowerCase();
+            const cat = (p.category || '').toLowerCase();
+            const farmer = (p.farmerName || '').toLowerCase();
+            const loc = (p.location || '').toLowerCase();
+            return name.includes(query) || cat.includes(query) || farmer.includes(query) || loc.includes(query);
+          }
+          return true;
+        });
+      }
+
+      function renderTable() {
+        const list = filterProducts();
+
+        if (!list.length) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="8" style="text-align:center; padding:40px 20px; color:var(--text-muted);">
+                No listings found matching criteria.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        tbody.innerHTML = list.map(p => {
+          const e = AgriUI.escapeHtml;
+          const gradeBadge = p.grade === 'A' 
+            ? '<span class="badge badge-confirmed">Grade A</span>'
+            : '<span class="badge badge-pending">Grade ' + e(p.grade || 'B') + '</span>';
+
+          const statusBadge = p.status === 'active'
+            ? '<span class="badge badge-confirmed">✓ Active</span>'
+            : '<span class="badge badge-pending">Out of Stock</span>';
+
+          return `
+            <tr>
+              <td>
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <img src="${e(p.imageUrl || '/wheat.png')}" alt="" style="width:36px; height:36px; object-fit:cover; border-radius:var(--radius-sm); background:var(--bg-surface);" onerror="this.src='/wheat.png'">
+                  <strong>${e(p.name)}</strong>
+                </div>
+              </td>
+              <td><span class="badge badge-active">${e(p.category || 'Produce')}</span></td>
+              <td>
+                <div>👨‍🌾 <strong>${e(p.farmerName || 'Farmer')}</strong></div>
+                <div style="font-size:0.78rem; color:var(--text-muted);">${e(p.farmerEmail || '')}</div>
+              </td>
+              <td><strong>${Number(p.quantityKg || 0).toLocaleString()} kg</strong></td>
+              <td><strong>₹${Number(p.pricePerKg || 0)}</strong> / kg</td>
+              <td>${gradeBadge}</td>
+              <td style="font-size:0.85rem; color:var(--text-secondary);">${e(p.location || '-')}</td>
+              <td>${statusBadge}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      searchInput.addEventListener('input', () => {
+        renderTable();
+      });
+
+      await loadProducts();
+    });
+  </script>
+</body>
+</html>

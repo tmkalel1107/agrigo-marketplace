@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>List New Crop Produce | AgriGo Farmer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/index.css">
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+
+  <div class="app-layout">
+    <aside id="app-sidebar"></aside>
+
+    <div class="app-main">
+      <header id="app-topbar"></header>
+
+      <main class="app-content">
+        <div style="max-width:800px; margin:0 auto;">
+          <div style="margin-bottom:24px;">
+            <a href="/farmer/products.html" style="font-size:0.9rem; color:var(--muted); font-weight:600;">&larr; Back to My Listings</a>
+            <h2 style="font-size:1.9rem; margin-top:8px;">List New Agricultural Produce</h2>
+            <p style="color:var(--muted); font-size:0.95rem;">Post your upcoming or ready harvest to be discovered by individual retail buyers and enterprise aggregation matching.</p>
+          </div>
+
+          <div id="error-box" style="display:none; margin-bottom:20px;"></div>
+
+          <div class="card" style="padding:32px;">
+            <form id="add-product-form" novalidate>
+              
+              <div class="form-group">
+                <label class="form-label" for="crop-name">Produce / Crop Name *</label>
+                <input type="text" id="crop-name" class="form-control" placeholder="e.g. Golden Sharbati Wheat, Nashik Red Onion, Deshi Tur Dal" required>
+                <span class="form-error" id="err-crop-name"></span>
+              </div>
+
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                <div class="form-group">
+                  <label class="form-label" for="crop-category">Crop Category *</label>
+                  <select id="crop-category" class="form-control" required>
+                    <option value="">Select Category</option>
+                    <option value="grains">🌾 Grains (Wheat, Rice, Maize)</option>
+                    <option value="vegetables">🥕 Vegetables (Onion, Potato, Tomato)</option>
+                    <option value="pulses">🥣 Pulses (Tur Dal, Moong, Chana)</option>
+                    <option value="oilseeds">🌻 Oilseeds (Soybean, Mustard, Sunflower)</option>
+                    <option value="fruits">🍎 Fruits</option>
+                    <option value="other">📦 Other Specialty Crops</option>
+                  </select>
+                  <span class="form-error" id="err-crop-category"></span>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="crop-grade">Quality Grade *</label>
+                  <select id="crop-grade" class="form-control" required>
+                    <option value="A">Grade A (Premium Export / Industrial Quality)</option>
+                    <option value="B" selected>Grade B (Standard Commercial Grade)</option>
+                    <option value="C">Grade C (Local Market Standard)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                <div class="form-group">
+                  <label class="form-label" for="crop-quantity">Available Quantity (kg) *</label>
+                  <input type="number" id="crop-quantity" class="form-control" placeholder="e.g. 50000" min="1" required>
+                  <small style="color:var(--muted); font-size:0.78rem;">1000 kg = 1 Tonne</small>
+                  <span class="form-error" id="err-crop-quantity"></span>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="crop-price">Price per kg (₹ INR) *</label>
+                  <input type="number" id="crop-price" class="form-control" placeholder="e.g. 26.50" step="0.5" min="0.5" required>
+                  <span class="form-error" id="err-crop-price"></span>
+                </div>
+              </div>
+
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                <div class="form-group">
+                  <label class="form-label" for="crop-date">Ready for Pickup / Available From *</label>
+                  <input type="date" id="crop-date" class="form-control" required>
+                  <span class="form-error" id="err-crop-date"></span>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="crop-location">Farm / Pickup Location</label>
+                  <input type="text" id="crop-location" class="form-control" placeholder="Leave empty to use profile location">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="crop-image-file">Upload photos of your actual crop</label>
+                <input type="file" id="crop-image-file" class="form-control" accept="image/jpeg,image/png,image/webp" multiple>
+                <small style="color:var(--muted)">Select up to 3 JPG, PNG or WebP photos. Images are resized in your browser. The first image is used as the listing cover in this release.</small>
+                <div id="crop-image-preview" class="ks-image-preview" aria-live="polite"></div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="crop-desc">Harvest Description & Specifications</label>
+                <textarea id="crop-desc" class="form-control" rows="3" placeholder="Mention moisture level, cleaning standard, seed variety, packaging details..."></textarea>
+              </div>
+
+              <div style="display:flex; justify-content:flex-end; gap:12px; margin-top:28px;">
+                <a href="/farmer/products.html" class="btn btn-secondary">Cancel</a>
+                <button type="submit" id="submit-btn" class="btn btn-primary" style="padding:12px 32px;">
+                  🚀 Publish Listing
+                </button>
+              </div>
+
+            </form>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/shell.js"></script>
+<script>
+  window.KrishiSethuImages = (() => {
+    const input = document.getElementById('crop-image-file');
+    const preview = document.getElementById('crop-image-preview');
+    let cover = '';
+    function resize(file) { return new Promise((resolve,reject) => { const img=new Image(); const url=URL.createObjectURL(file); img.onload=()=>{ const max=1200, scale=Math.min(1,max/Math.max(img.width,img.height)); const c=document.createElement('canvas'); c.width=Math.round(img.width*scale); c.height=Math.round(img.height*scale); c.getContext('2d').drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url); resolve(c.toDataURL('image/jpeg',0.78)); }; img.onerror=reject; img.src=url; }); }
+    if(input) input.addEventListener('change', async()=>{ preview.innerHTML=''; cover=''; const files=[...(input.files||[])]; if(files.length>3){ alert('Please select up to 3 photos.'); input.value=''; return; } for(const f of files){ if(!/^image\/(jpeg|png|webp)$/.test(f.type)){ alert('Only JPG, PNG and WebP images are allowed.'); input.value=''; return; } if(f.size>8*1024*1024){ alert('Each image must be below 8 MB.'); input.value=''; return; } } try { const urls=await Promise.all(files.map(resize)); cover=urls[0]||''; urls.forEach((u,i)=>{ const img=document.createElement('img'); img.src=u; img.alt='Crop photo preview '+(i+1); img.style.cssText='width:100px;height:90px;object-fit:cover;border-radius:10px;margin:6px'; preview.appendChild(img); }); } catch(e){ alert('Could not read selected image.'); } });
+    return { getCover: async()=>cover };
+  })();
+</script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      AgriShell.mount({ role: 'farmer', active: 'add-product', title: 'Add Produce' });
+
+      // Default date to today
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById('crop-date').value = today;
+
+      const form = document.getElementById('add-product-form');
+      const submitBtn = document.getElementById('submit-btn');
+      const errorBox = document.getElementById('error-box');
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        AgriUI.showError(errorBox, null);
+
+        const name = document.getElementById('crop-name').value.trim();
+        const category = document.getElementById('crop-category').value;
+        const grade = document.getElementById('crop-grade').value;
+        const quantityKg = Number(document.getElementById('crop-quantity').value);
+        const pricePerKg = Number(document.getElementById('crop-price').value);
+        const availableFrom = document.getElementById('crop-date').value;
+        const location = document.getElementById('crop-location').value.trim();
+        const imageUrl = await window.KrishiSethuImages.getCover();
+        const description = document.getElementById('crop-desc').value.trim();
+
+        let valid = true;
+        if (!name) { document.getElementById('err-crop-name').textContent = 'Crop name is required'; valid = false; }
+        else { document.getElementById('err-crop-name').textContent = ''; }
+
+        if (!category) { document.getElementById('err-crop-category').textContent = 'Please select category'; valid = false; }
+        else { document.getElementById('err-crop-category').textContent = ''; }
+
+        if (!(quantityKg > 0)) { document.getElementById('err-crop-quantity').textContent = 'Quantity must be greater than 0'; valid = false; }
+        else { document.getElementById('err-crop-quantity').textContent = ''; }
+
+        if (!(pricePerKg > 0)) { document.getElementById('err-crop-price').textContent = 'Price must be greater than 0'; valid = false; }
+        else { document.getElementById('err-crop-price').textContent = ''; }
+
+        if (!availableFrom) { document.getElementById('err-crop-date').textContent = 'Harvest availability date required'; valid = false; }
+        else { document.getElementById('err-crop-date').textContent = ''; }
+
+        if (!valid) return;
+
+        AgriUI.setLoading(submitBtn, true, 'Publishing listing...');
+
+        try {
+          const res = await AgriGo.api.post('/products', {
+            name,
+            category,
+            grade,
+            quantityKg,
+            pricePerKg,
+            availableFrom,
+            location: location || undefined,
+            imageUrl,
+            description,
+          });
+
+          AgriUI.toast(`Crop listing "${name}" published successfully!`, 'success');
+          setTimeout(() => {
+            window.location.href = '/farmer/products.html';
+          }, 400);
+
+        } catch (err) {
+          AgriUI.showError(errorBox, err.message || 'Failed to create produce listing.');
+        } finally {
+          AgriUI.setLoading(submitBtn, false);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

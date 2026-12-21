@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Farmer Dashboard | AgriGo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/index.css">
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+
+  <div class="app-layout">
+    <aside id="app-sidebar"></aside>
+    
+    <div class="app-main">
+      <header id="app-topbar"></header>
+      
+      <main class="app-content">
+        <!-- Welcome banner -->
+        <div style="background: linear-gradient(135deg, #214625 0%, #315C32 100%); color:white; padding:28px 32px; border-radius:var(--radius-md); margin-bottom:28px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+          <div>
+            <span style="font-size:0.85rem; text-transform:uppercase; letter-spacing:1px; color:#D2E3CD; font-weight:600;">Farmer Overview</span>
+            <h2 id="welcome-heading" style="color:white; font-size:1.8rem; margin:4px 0 6px;">Welcome back!</h2>
+            <p style="color:#EAF2E4; font-size:0.95rem; max-width:550px;">Manage your produce listings, accept order requests, and track your agricultural earnings directly.</p>
+          </div>
+          <a href="/farmer/add-product.html" class="btn btn-secondary" style="background:#EAF2E4; color:#214625; font-weight:700;">
+            ➕ List New Crop
+          </a>
+        </div>
+
+        <div id="dashboard-error-container" style="display:none; margin-bottom:24px;"></div>
+
+        <!-- Quick Stats Grid -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:20px; margin-bottom:28px;">
+          <div class="stat-card">
+            <div class="stat-icon">🌾</div>
+            <div class="stat-content">
+              <span class="stat-label">Active Listings</span>
+              <span class="stat-value" id="stat-products">...</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">📦</div>
+            <div class="stat-content">
+              <span class="stat-label">Pending Orders</span>
+              <span class="stat-value" id="stat-orders">...</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">💰</div>
+            <div class="stat-content">
+              <span class="stat-label">Total Earnings</span>
+              <span class="stat-value" id="stat-earnings">...</span>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">⭐</div>
+            <div class="stat-content">
+              <span class="stat-label">Farmer Rating</span>
+              <span class="stat-value" id="stat-rating">...</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Listings & Pending Orders -->
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(360px, 1fr)); gap:24px;">
+          
+          <div class="card">
+            <div class="card-header">
+              <h3 style="font-size:1.2rem;">My Produce Listings</h3>
+              <a href="/farmer/products.html" class="btn btn-outline btn-sm">View All</a>
+            </div>
+            <div id="products-list-container"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 style="font-size:1.2rem;">Recent Order Requests</h3>
+              <a href="/farmer/orders.html" class="btn btn-outline btn-sm">Manage Orders</a>
+            </div>
+            <div id="orders-list-container"></div>
+          </div>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/shell.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      AgriShell.mount({ role: 'farmer', active: 'dashboard', title: 'Farmer Dashboard' });
+      
+      const user = AgriGo.Auth.user;
+      if (user) {
+        document.getElementById('welcome-heading').textContent = `Welcome back, ${user.firstName}!`;
+      }
+
+      const pCont = document.getElementById('products-list-container');
+      const oCont = document.getElementById('orders-list-container');
+      const errBox = document.getElementById('dashboard-error-container');
+
+      async function loadDashboard() {
+        AgriUI.renderLoading(pCont, 'Loading your produce listings...');
+        AgriUI.renderLoading(oCont, 'Loading order requests...');
+        errBox.style.display = 'none';
+
+        try {
+          const [prodRes, orderRes] = await Promise.all([
+            AgriGo.api.get('/products/mine'),
+            AgriGo.api.get('/orders')
+          ]);
+
+          const products = prodRes.products || [];
+          const orders = orderRes.orders || [];
+
+          // Update stats
+          document.getElementById('stat-products').textContent = products.length;
+          const pendingCount = orders.filter(o => o.items && o.items.some(i => i.farmerStatus === 'pending')).length;
+          document.getElementById('stat-orders').textContent = pendingCount;
+          
+          let earnings = 0;
+          orders.forEach(o => {
+            (o.items || []).forEach(it => {
+              if (it.farmerStatus === 'delivered') earnings += (it.lineTotal || 0);
+            });
+          });
+          document.getElementById('stat-earnings').textContent = AgriUI.formatINR(earnings);
+          document.getElementById('stat-rating').textContent = (products[0] && products[0].farmerRating ? products[0].farmerRating.toFixed(1) : '5.0') + ' / 5.0';
+
+          // Render mini products list
+          if (!products.length) {
+            AgriUI.renderEmpty(pCont, 'No listings yet', 'Add your first crop to start receiving direct orders.', '<a href="/farmer/add-product.html" class="btn btn-primary btn-sm" style="margin-top:10px;">➕ Add Product</a>');
+          } else {
+            pCont.innerHTML = `
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th>Available</th>
+                      <th>Price</th>
+                      <th>Grade</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${products.slice(0, 4).map(p => `
+                      <tr>
+                        <td><strong>${AgriUI.escapeHtml(p.name)}</strong></td>
+                        <td>${AgriUI.formatQty(p.quantityKg)}</td>
+                        <td>${AgriUI.formatINR(p.pricePerKg)}/kg</td>
+                        <td><span class="badge badge-grade-${(p.grade || 'b').toLowerCase()}">Grade ${p.grade}</span></td>
+                        <td>${AgriUI.statusBadge(p.status)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `;
+          }
+
+          // Render mini orders list
+          if (!orders.length) {
+            AgriUI.renderEmpty(oCont, 'No order requests', 'When buyers or companies place orders, they will appear here.');
+          } else {
+            oCont.innerHTML = `
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Order #</th>
+                      <th>Delivery To</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${orders.slice(0, 4).map(o => `
+                      <tr>
+                        <td><strong>#${o._id ? o._id.slice(-6).toUpperCase() : o.id}</strong></td>
+                        <td>${AgriUI.escapeHtml(o.deliveryAddress || 'Standard delivery')}</td>
+                        <td>${AgriUI.statusBadge(o.status)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `;
+          }
+
+        } catch (err) {
+          errBox.style.display = 'block';
+          AgriUI.renderError(errBox, err.message || 'Failed to load dashboard data from server.', loadDashboard);
+          pCont.innerHTML = '';
+          oCont.innerHTML = '';
+        }
+      }
+
+      loadDashboard();
+    });
+  </script>
+</body>
+</html>

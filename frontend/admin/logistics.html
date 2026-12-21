@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3PL Logistics Partners | AgriGo Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..800;1,9..40,300..800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/index.css">
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <style>
+    .provider-card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-layout">
+    <aside id="app-sidebar"></aside>
+
+    <div class="app-main">
+      <header id="app-topbar"></header>
+
+      <main class="app-content">
+        <!-- Header -->
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:24px;">
+          <div>
+            <h1 style="font-size:1.8rem; margin:0 0 6px;">Contracted 3PL Logistics Partners</h1>
+            <p style="color:var(--text-secondary); margin:0; font-size:0.95rem;">
+              Manage verified fleet transporters, refrigerated carriers, and rural pickup logistics providers.
+            </p>
+          </div>
+          <button type="button" class="btn btn-primary" id="btn-open-add-provider">
+            ➕ Register New 3PL Partner
+          </button>
+        </div>
+
+        <div id="logistics-alert-box" style="display:none; margin-bottom:20px;"></div>
+
+        <!-- Providers Grid -->
+        <div id="providers-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:20px;">
+          <!-- Loaded Dynamically -->
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Add Provider Modal -->
+  <div class="modal" id="add-provider-modal" role="dialog" aria-modal="true" aria-labelledby="add-provider-modal-title">
+    <div class="modal-card" style="max-width:500px;">
+      <div class="modal-header">
+        <h3 id="add-provider-modal-title" style="margin:0; font-size:1.2rem;">Register 3PL Logistics Partner</h3>
+        <button type="button" class="modal-close" id="btn-close-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="add-provider-form">
+          <div class="form-group" style="margin-bottom:16px;">
+            <label style="display:block; font-weight:600; font-size:0.9rem; margin-bottom:6px;">Company / Transporter Name *</label>
+            <input type="text" id="input-provider-name" class="form-input" placeholder="e.g. Kisan Express Logistics" required>
+          </div>
+
+          <div class="form-group" style="margin-bottom:16px;">
+            <label style="display:block; font-weight:600; font-size:0.9rem; margin-bottom:6px;">Dispatch Contact Phone (10 digits) *</label>
+            <input type="tel" id="input-provider-phone" class="form-input" placeholder="e.g. 9876543210" required pattern="[0-9]{10}">
+          </div>
+
+          <div class="form-group" style="margin-bottom:24px;">
+            <label style="display:block; font-weight:600; font-size:0.9rem; margin-bottom:6px;">Supported Fleet & Vehicle Types (Optional)</label>
+            <input type="text" id="input-provider-vehicles" class="form-input" placeholder="e.g. 1.5T Tata Ace, 5T Eicher, 10T Multi-Axle, Reefer">
+            <span style="font-size:0.75rem; color:var(--text-muted); display:block; margin-top:4px;">Helps admins select optimal vehicle capacity during dispatch.</span>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end; gap:10px;">
+            <button type="button" class="btn btn-outline" id="btn-cancel-modal">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="btn-submit-provider">Register Partner →</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/shell.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      AgriShell.mount({ role: 'admin', active: 'logistics', title: 'Logistics Partners' });
+
+      const grid = document.getElementById('providers-grid');
+      const alertBox = document.getElementById('logistics-alert-box');
+      const addModal = document.getElementById('add-provider-modal');
+      const addForm = document.getElementById('add-provider-form');
+      const btnOpenAdd = document.getElementById('btn-open-add-provider');
+      const btnCloseModal = document.getElementById('btn-close-modal');
+      const btnCancelModal = document.getElementById('btn-cancel-modal');
+
+      async function loadProviders() {
+        AgriUI.renderLoading(grid, 'Loading registered 3PL logistics carriers...');
+        alertBox.style.display = 'none';
+
+        try {
+          const res = await AgriGo.api.get('/admin/providers');
+          const providers = res.providers || [];
+
+          if (!providers.length) {
+            AgriUI.renderEmpty(grid, 'No Logistics Partners Registered', 'Register contracted 3PL carriers to enable pickup and delivery routing.', '<button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById(\'btn-open-add-provider\').click()" style="margin-top:10px;">➕ Register Partner</button>');
+            return;
+          }
+
+          grid.innerHTML = providers.map(p => {
+            const e = AgriUI.escapeHtml;
+            const pId = (p._id || p.id || '').toString();
+            return `
+            <div class="provider-card">
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
+                  <div style="display:flex; align-items:center; gap:10px;">
+                    <div style="width:40px; height:40px; border-radius:var(--radius-sm); background:var(--bg-surface); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:1.3rem;">
+                      🏢
+                    </div>
+                    <div>
+                      <h3 style="font-size:1.15rem; margin:0 0 2px;">${e(p.name)}</h3>
+                      <span class="badge badge-confirmed" style="font-size:0.75rem;">✓ Active Carrier</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div style="font-size:0.9rem; margin-bottom:14px; display:flex; flex-direction:column; gap:8px;">
+                  <div>
+                    <span style="color:var(--text-muted); font-size:0.8rem; display:block;">Dispatch Hotline</span>
+                    <strong>📞 +91 ${e(p.contactPhone)}</strong>
+                  </div>
+                  <div>
+                    <span style="color:var(--text-muted); font-size:0.8rem; display:block;">Fleet Capabilities</span>
+                    <span style="font-size:0.85rem; color:var(--text-secondary);">${e(p.vehicleTypes || 'Standard Agricultural Cargo Trucks')}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div style="border-top:1px solid var(--border); padding-top:12px; font-size:0.8rem; color:var(--text-muted); display:flex; justify-content:space-between; align-items:center;">
+                <span>Partner ID: <code>${e(pId.slice(-6).toUpperCase())}</code></span>
+                <a href="/admin/deliveries.html" class="btn btn-text btn-sm" style="color:var(--primary); font-weight:600; padding:0;">
+                  View Assigned Legs →
+                </a>
+              </div>
+            </div>
+          `;
+          }).join('');
+
+        } catch (err) {
+          alertBox.style.display = 'block';
+          AgriUI.renderError(alertBox, err.message || 'Failed to load logistics providers.');
+          grid.innerHTML = '';
+        }
+      }
+
+      btnOpenAdd.addEventListener('click', () => AgriUI.openModal(addModal));
+      btnCloseModal.addEventListener('click', () => AgriUI.closeModal(addModal));
+      btnCancelModal.addEventListener('click', () => AgriUI.closeModal(addModal));
+
+      addForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = document.getElementById('input-provider-name').value.trim();
+        const contactPhone = document.getElementById('input-provider-phone').value.trim();
+        const vehicleTypes = document.getElementById('input-provider-vehicles').value.trim();
+
+        const btnSubmit = document.getElementById('btn-submit-provider');
+        btnSubmit.disabled = true;
+        btnSubmit.textContent = 'Registering...';
+
+        try {
+          await AgriGo.api.post('/admin/providers', {
+            name,
+            contactPhone,
+            vehicleTypes: vehicleTypes || undefined,
+          });
+
+          addForm.reset();
+          AgriUI.closeModal(addModal);
+          AgriUI.toast('3PL partner registered successfully!', 'success');
+          await loadProviders();
+        } catch (err) {
+          AgriUI.toast(err.message || 'Failed to register provider', 'error');
+        } finally {
+          btnSubmit.disabled = false;
+          btnSubmit.textContent = 'Register Partner →';
+        }
+      });
+
+      await loadProviders();
+    });
+  </script>
+</body>
+</html>
