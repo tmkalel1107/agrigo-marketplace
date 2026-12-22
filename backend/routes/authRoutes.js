@@ -8,4 +8,5 @@ router.post('/register/company', c.registerCompany);
 router.post('/login', c.login);
 router.get('/me', auth, c.me);
 router.put('/profile', auth, c.updateProfile);
+router.delete('/account', auth, c.deleteAccount);
 module.exports = router;

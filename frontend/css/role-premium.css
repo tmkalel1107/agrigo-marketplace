@@ -47,6 +47,11 @@ body[data-agrigo-role] .order-card { border: 1px solid var(--rp-line); border-ra
 .premium-membership-card p { margin: 0; color: #6c7d65; font-size: .78rem; }
 .premium-membership-card .membership-mark { font-size: 1.7rem; }
 .premium-membership-card a { white-space: nowrap; }
+.account-deletion-card { display:flex; align-items:center; justify-content:space-between; gap:18px; margin-top:22px; padding:18px 20px; border:1px solid #f2c7c2; border-radius:18px; background:#fff8f7; }
+.account-deletion-card h3 { margin:2px 0 4px; color:#8d2924; font-family:var(--font-sans); font-size:1rem; }
+.account-deletion-card p { margin:0; max-width:760px; color:#8b6763; font-size:.78rem; }
+.btn-danger { border:1px solid #c53b31; background:#fff; color:#a32b25; }
+.btn-danger:hover { background:#c53b31; color:#fff; }
 
 @media (max-width: 900px) {
   body[data-agrigo-role] .app-sidebar { left: -286px; }
@@ -64,6 +69,7 @@ body[data-agrigo-role] .order-card { border: 1px solid var(--rp-line); border-ra
   .premium-page-intro .btn { width: 100%; }
   .premium-membership-card { align-items: flex-start; padding: 16px; }
   .premium-membership-card a { display: none; }
+  .account-deletion-card { align-items:flex-start; flex-direction:column; }
   body[data-agrigo-role] .data-table { display: block; overflow-x: auto; white-space: nowrap; }
   body[data-agrigo-role] .order-card-body { grid-template-columns: 1fr !important; gap: 12px !important; }
   body[data-agrigo-role] .order-card-footer { flex-direction: column; align-items: stretch !important; gap: 10px; }

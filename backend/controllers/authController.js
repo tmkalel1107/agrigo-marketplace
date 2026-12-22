@@ -1,6 +1,18 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { User, FarmerProfile, BuyerProfile, CompanyProfile, Product } = require('../models');
+const crypto = require('crypto');
+const {
+  User,
+  FarmerProfile,
+  BuyerProfile,
+  CompanyProfile,
+  Product,
+  Requirement,
+  Order,
+  Delivery,
+  Notification,
+  Rating,
+} = require('../models');
 const { HttpError, asyncHandler } = require('../utils/errors');
 const { isEmail, isMobile, isGST, requireFields, positiveNumber } = require('../utils/validate');
 const { geocode } = require('../utils/geo');
@@ -224,5 +236,64 @@ exports.updateProfile = asyncHandler(async (req, res) => {
   }
 
   res.json({ success: true, user: publicUser(user), profile });
+});
+
+/**
+ * Delete a user's personal account data while preserving only the minimum
+ * anonymised transaction references needed for payment/accounting integrity.
+ * The caller must re-enter the current password and type DELETE explicitly.
+ */
+exports.deleteAccount = asyncHandler(async (req, res) => {
+  const confirmation = String(req.body?.confirmation || '').trim().toUpperCase();
+  if (confirmation !== 'DELETE') throw new HttpError(400, 'Type DELETE to confirm account deletion');
+
+  const password = String(req.body?.password || '');
+  if (!password) throw new HttpError(400, 'Enter your current password to delete the account');
+
+  const user = await User.findById(req.user.id);
+  if (!user) throw new HttpError(404, 'User not found');
+  if (!(await bcrypt.compare(password, user.passwordHash))) {
+    throw new HttpError(401, 'Current password is incorrect');
+  }
+
+  const userId = user._id;
+  const anonymisedEmail = `deleted-${userId.toString()}@deleted.invalid`;
+  const anonymisedPassword = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
+
+  await Promise.all([
+    FarmerProfile.deleteOne({ user: userId }),
+    BuyerProfile.deleteOne({ user: userId }),
+    CompanyProfile.deleteOne({ user: userId }),
+    Notification.deleteMany({ user: userId }),
+    Rating.deleteMany({ buyer: userId }),
+    Product.updateMany(
+      { farmer: userId },
+      { $set: { status: 'inactive', imageUrl: '', description: 'Listing unavailable.' } }
+    ),
+    Requirement.updateMany(
+      { company: userId, status: { $in: ['open', 'confirmed'] } },
+      { $set: { status: 'cancelled', notes: 'Requirement closed after account deletion.' } }
+    ),
+    Delivery.updateMany(
+      { farmer: userId },
+      { $set: { driverName: null, driverPhone: null, trackingNote: 'Farmer account removed.' } }
+    ),
+    Order.updateMany(
+      { buyer: userId },
+      { $set: { deliveryAddress: 'Removed by account owner', deliveryLat: null, deliveryLng: null } }
+    ),
+  ]);
+
+  user.firstName = 'Deleted';
+  user.lastName = 'User';
+  user.email = anonymisedEmail;
+  user.mobile = '0000000000';
+  user.passwordHash = anonymisedPassword;
+  user.status = 'blocked';
+  user.failedLoginAttempts = 0;
+  user.lockUntil = null;
+  await user.save();
+
+  res.json({ success: true, message: 'Your AgriGo account and personal profile data have been deleted.' });
 });
 

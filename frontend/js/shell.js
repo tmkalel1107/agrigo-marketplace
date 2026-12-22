@@ -99,6 +99,42 @@
     else content.prepend(strip);
   }
 
+  function mountAccountDeletionCard(active) {
+    if (active !== 'profile') return;
+    const content = document.querySelector('.app-content');
+    if (!content || document.getElementById('agrigo-account-deletion-card')) return;
+
+    const card = document.createElement('section');
+    card.id = 'agrigo-account-deletion-card';
+    card.className = 'account-deletion-card';
+    card.innerHTML = `
+      <div><span class="premium-page-kicker">ACCOUNT CONTROL</span><h3>Delete my AgriGo account</h3><p>This permanently removes your personal profile and GPS details. Financial records may remain anonymised where required for payment reconciliation.</p></div>
+      <button type="button" class="btn btn-danger btn-sm" id="btn-delete-agrigo-account">Delete account</button>
+    `;
+    content.appendChild(card);
+
+    const button = card.querySelector('#btn-delete-agrigo-account');
+    if (!button) return;
+    button.addEventListener('click', async () => {
+      const confirmation = window.prompt('Type DELETE to confirm account deletion:');
+      if (confirmation !== 'DELETE') {
+        if (window.AgriUI) window.AgriUI.toast('Account deletion was cancelled.', 'info');
+        return;
+      }
+      const password = window.prompt('Enter your current password:');
+      if (!password) return;
+      button.disabled = true;
+      try {
+        await AgriGo.api.del('/auth/account', { confirmation, password });
+        AgriGo.Auth.clear();
+        window.location.href = '/index.html?accountDeleted=1';
+      } catch (error) {
+        button.disabled = false;
+        if (window.AgriUI) window.AgriUI.toast(error.message || 'Account deletion failed.', 'error');
+      }
+    });
+  }
+
   async function fetchNotificationCount() {
     try {
       if (!AgriGo.Auth.token) return 0;
@@ -116,6 +152,7 @@
     const user = AgriGo.Auth.requireRole(role);
     if (!user) return; // will redirect to login
     mountRoleValueStrip(role, active);
+    mountAccountDeletionCard(active);
 
     // Insert Backdrop for mobile drawer
     let backdrop = document.querySelector('.sidebar-backdrop');
