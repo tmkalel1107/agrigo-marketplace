@@ -74,6 +74,12 @@ function gatewayMode(gateway) {
   return String(gateway.getKeyId?.() || '').startsWith('rzp_live_') ? 'live' : 'test';
 }
 
+function requireProductionLiveGateway(gateway) {
+  if (process.env.NODE_ENV === 'production' && gatewayMode(gateway) !== 'live') {
+    throw new HttpError(503, 'Live Razorpay keys are required for membership checkout');
+  }
+}
+
 function publicPlan(definition, plan = null) {
   return {
     key: definition.key,
@@ -113,6 +119,7 @@ async function ensureGatewayPlan(role) {
   const configuredPlanId = envPlanId(role);
   const gateway = getGateway();
   if (!gateway.isConfigured()) throw new HttpError(503, 'Payment gateway is not configured');
+  requireProductionLiveGateway(gateway);
   const mode = gatewayMode(gateway);
   let plan = await MembershipPlan.findOne({ key: definition.key });
 
@@ -216,6 +223,7 @@ async function createSubscription(user) {
   const plan = await ensureGatewayPlan(user.role);
   const gateway = getGateway();
   if (!gateway.isConfigured()) throw new HttpError(503, 'Payment gateway is not configured');
+  requireProductionLiveGateway(gateway);
 
   const gatewaySubscription = await gateway.createSubscription({
     plan_id: plan.gatewayPlanId,
@@ -267,6 +275,7 @@ async function verifySubscription({ userId, subscriptionId, razorpaySubscription
   }
 
   const gateway = getGateway();
+  requireProductionLiveGateway(gateway);
   if (!gateway.verifySubscriptionSignature(razorpayPaymentId, subscription.gatewaySubscriptionId, razorpaySignature)) {
     throw new HttpError(400, 'Invalid membership payment signature');
   }
@@ -297,6 +306,7 @@ async function cancelSubscription({ userId, cancelAtCycleEnd = false }) {
   if (!subscription) throw new HttpError(404, 'No active membership found');
 
   const gateway = getGateway();
+  requireProductionLiveGateway(gateway);
   const remote = await gateway.cancelSubscription(subscription.gatewaySubscriptionId, cancelAtCycleEnd);
   subscription.cancelAtCycleEnd = Boolean(cancelAtCycleEnd);
   subscription.status = cancelAtCycleEnd ? subscription.status : 'cancelled';
