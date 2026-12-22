@@ -19,6 +19,34 @@ const { resolveProductImage } = require('../utils/productImages');
 const PASSWORD = 'Agrigo@123';
 const daysFromNow = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 
+const demoVegetables = [
+  {
+    name: 'Tomato',
+    pricePerKg: 32,
+    description: 'Firm, naturally ripened farm tomatoes suitable for fresh retail and food processing.',
+  },
+  {
+    name: 'Potato',
+    pricePerKg: 28,
+    description: 'Fresh table potatoes, carefully sorted for consistent size and longer shelf life.',
+  },
+  {
+    name: 'Green Chilli',
+    pricePerKg: 64,
+    description: 'Fresh green chillies with bright colour and a crisp texture for daily kitchen use.',
+  },
+  {
+    name: 'Broccoli',
+    pricePerKg: 78,
+    description: 'Fresh green broccoli heads, harvested for a clean, premium vegetable assortment.',
+  },
+  {
+    name: 'Red Onion',
+    pricePerKg: 23,
+    description: 'Farm-fresh, well-cured Nashik/Kolhapur red onions with excellent shelf life.',
+  },
+];
+
 async function addUser(role, first, last, email, mobile, hash) {
   const user = new User({
     role,
@@ -131,20 +159,21 @@ async function addUser(role, first, last, email, mobile, hash) {
       status: 'active',
     });
 
-    // Red Onion listing
+    // Varied vegetable listing: one distinct produce item per demo farmer.
+    const vegetable = demoVegetables[i - 1] || demoVegetables[demoVegetables.length - 1];
     await Product.create({
       farmer: user._id,
-      name: 'Red Onion',
+      name: vegetable.name,
       category: 'vegetables',
-      quantityKg: 5000 + i * 1000,
-      pricePerKg: 18 + i,
+      quantityKg: 4500 + i * 1000,
+      pricePerKg: vegetable.pricePerKg,
       grade: 'B',
       availableFrom: daysFromNow(1),
       location: loc,
       latitude: g.lat || null,
       longitude: g.lng || null,
-      description: 'Farm-fresh, well-cured Nashik/Kolhapur red onions with excellent shelf life.',
-      imageUrl: resolveProductImage('Red Onion'),
+      description: vegetable.description,
+      imageUrl: resolveProductImage(vegetable.name),
       status: 'active',
     });
 

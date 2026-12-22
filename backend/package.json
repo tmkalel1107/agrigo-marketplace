@@ -8,6 +8,7 @@
     "dev": "nodemon server.js",
     "dev:demo": "node scripts/start-demo.js",
     "seed": "node scripts/seed.js",
+    "migrate:catalog": "node scripts/migrateProductCatalog.js",
     "reconcile": "node services/reconciliationService.js",
     "lint": "eslint --rule no-undef:error .",
     "test": "eslint --rule no-undef:error . && cross-env NODE_ENV=test node --test"
