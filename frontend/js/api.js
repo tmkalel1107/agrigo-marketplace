@@ -3,10 +3,9 @@
    The backend serves this frontend, so API calls use relative URLs like /api/products. */
 (function () {
   // The bundled Capacitor app cannot reach the Mac's localhost from a phone.
-  // Set AGRIGO_API_BASE to the permanent HTTPS deployment URL before creating
-  // the production APK. The current ngrok value remains only as a local-demo
-  // fallback until the permanent Render URL is known.
-  const NATIVE_API_BASE = window.AGRIGO_API_BASE || 'https://wildcat-debating-chance.ngrok-free.dev/api';
+  // The production APK uses the permanent Render HTTPS backend. A runtime
+  // override is still supported for local QA builds.
+  const NATIVE_API_BASE = window.AGRIGO_API_BASE || 'https://agrigo-marketplace.onrender.com/api';
   const isNativeApp = Boolean(
     window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()
   ) || window.location.protocol === 'capacitor:';
