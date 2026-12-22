@@ -196,7 +196,7 @@
           document.getElementById('view-mobile').textContent = u.mobile ? `+91 ${u.mobile}` : 'Not provided';
           document.getElementById('view-location').textContent = p.location || 'Pune, Maharashtra';
 
-          if (p.latitude && p.longitude) {
+          if (p.latitude != null && p.longitude != null) {
             profileCoordinates = { lat: Number(p.latitude), lng: Number(p.longitude) };
             document.getElementById('view-gps').textContent = `Lat: ${p.latitude.toFixed(4)}, Lng: ${p.longitude.toFixed(4)}`;
           } else {

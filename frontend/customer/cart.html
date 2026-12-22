@@ -228,8 +228,9 @@
             if (res.profile.latitude != null && res.profile.longitude != null) {
               deliveryCoordinates = { lat: Number(res.profile.latitude), lng: Number(res.profile.longitude) };
             }
-            if (res.profile.location && !addressInput.value.trim()) {
-              addressInput.value = res.profile.location;
+            const profileAddress = res.profile.location || res.profile.address;
+            if (profileAddress && !addressInput.value.trim()) {
+              addressInput.value = profileAddress;
             }
           }
         } catch (e) {
@@ -239,8 +240,9 @@
       loadProfileAddress();
 
       btnUseLocation.addEventListener('click', () => {
-        if (userProfile && userProfile.location) {
-          addressInput.value = userProfile.location;
+        const profileAddress = userProfile && (userProfile.location || userProfile.address);
+        if (profileAddress) {
+          addressInput.value = profileAddress;
           AgriUI.toast('Address prefilled from your profile.', 'info');
         } else {
           AgriUI.toast('No saved location found in your profile.', 'warning');

@@ -81,6 +81,18 @@
 
           <hr class="form-divider">
 
+          <div class="form-group">
+            <label for="companyLocation">Warehouse / Office Location *</label>
+            <input type="text" id="companyLocation" placeholder="e.g. Plot 42, MIDC, Pune, Maharashtra">
+            <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:7px;">
+              <button type="button" id="btn-location" class="btn btn-secondary btn-sm">🛰️ Use current GPS</button>
+              <small id="location-status" style="color:var(--muted);">GPS improves bulk farmer matching and delivery distance.</small>
+            </div>
+            <input type="hidden" id="latitude">
+            <input type="hidden" id="longitude">
+            <span class="error-msg" id="err-companyLocation"></span>
+          </div>
+
           <div class="form-row">
             <div class="form-group">
               <label for="productReq">Primary Commodity Required *</label>
@@ -113,6 +125,7 @@
   </div>
 
   <script src="../js/api.js"></script>
+  <script src="../js/location.js"></script>
   <script src="company-registration.js"></script>
 </body>
 </html>

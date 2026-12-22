@@ -1,7 +1,7 @@
 const { Product, FarmerProfile, User } = require('../models');
 const { HttpError, asyncHandler } = require('../utils/errors');
 const { requireFields, positiveNumber, oneOf, isDate } = require('../utils/validate');
-const { geocode, haversineKm } = require('../utils/geo');
+const { resolveCoordinates, haversineKm } = require('../utils/geo');
 const { resolveProductImage, looksLikeLegacyCropAsset } = require('../utils/productImages');
 
 function escapeRegex(str) {
@@ -89,7 +89,8 @@ exports.search = asyncHandler(async (req, res) => {
   };
   const sort = sortMap[q.sort] || { createdAt: -1 };
 
-  let origin = q.lat && q.lng ? { lat: Number(q.lat), lng: Number(q.lng) } : geocode(q.location);
+  let origin = resolveCoordinates(q.lat, q.lng, q.location);
+  if (origin.lat == null || origin.lng == null) origin = null;
 
   const needsInMemoryProcessing = q.sort === 'distance' || q.sort === 'rating' || Boolean(q.maxDistance) || Boolean(q.minRating);
 
@@ -198,7 +199,14 @@ exports.create = asyncHandler(async (req, res) => {
   }
   const p = readProductBody(req.body);
   const location = (req.body.location || farmerProfile?.location || '').trim();
-  const geo = geocode(location) || (req.body.location ? {} : { lat: farmerProfile?.latitude, lng: farmerProfile?.longitude });
+  const geo = resolveCoordinates(
+    req.body.latitude,
+    req.body.longitude,
+    location
+  );
+  const fallbackGeo = (geo.lat == null && geo.lng == null)
+    ? { lat: farmerProfile?.latitude, lng: farmerProfile?.longitude }
+    : geo;
 
   const product = await Product.create({
     farmer: req.user.id,
@@ -209,8 +217,8 @@ exports.create = asyncHandler(async (req, res) => {
     grade: p.grade,
     availableFrom: p.availableFrom,
     location,
-    latitude: geo.lat || null,
-    longitude: geo.lng || null,
+    latitude: fallbackGeo.lat ?? null,
+    longitude: fallbackGeo.lng ?? null,
     description: p.description,
     imageUrl: p.imageUrl,
     status: 'active',
@@ -224,6 +232,8 @@ exports.update = asyncHandler(async (req, res) => {
   if (!existing) throw new HttpError(404, 'Product not found (or it is not yours)');
 
   const p = readProductBody(req.body);
+  const location = req.body.location !== undefined ? String(req.body.location).trim() : existing.location;
+  const geo = resolveCoordinates(req.body.latitude, req.body.longitude, location);
   const hasExpectedQuantity = req.body.prevQuantityKg !== undefined;
   const prevQty = hasExpectedQuantity ? Number(req.body.prevQuantityKg) : Number(existing.quantityKg);
   if (!Number.isFinite(prevQty) || prevQty < 0) {
@@ -240,6 +250,9 @@ exports.update = asyncHandler(async (req, res) => {
       availableFrom: p.availableFrom,
       description: p.description,
       imageUrl: p.imageUrl,
+      location,
+      latitude: geo.lat ?? existing.latitude ?? null,
+      longitude: geo.lng ?? existing.longitude ?? null,
     },
   };
 

@@ -2,6 +2,16 @@ document.addEventListener('DOMContentLoaded', () => {
   const form = document.getElementById('customerForm');
   const successCard = document.getElementById('successCard');
 
+  if (window.AgriLocation) {
+    AgriLocation.bind({
+      button: '#btn-location',
+      addressInput: '#location',
+      latitudeInput: '#latitude',
+      longitudeInput: '#longitude',
+      status: '#location-status',
+    });
+  }
+
   const fields = [
     { id: 'firstName', req: true, msg: 'First name is required' },
     { id: 'lastName', req: true, msg: 'Last name is required' },
@@ -52,7 +62,14 @@ document.addEventListener('DOMContentLoaded', () => {
       const btn = form.querySelector('button[type="submit"]');
       if (btn) { btn.disabled = true; btn.dataset.label = btn.textContent; btn.textContent = 'Please wait...'; }
       const v = (id) => document.getElementById(id).value.trim();
-      AgriGo.api.post('/auth/register/buyer', { firstName: v('firstName'), lastName: v('lastName'), mobile: v('mobile'), email: v('email'), password: document.getElementById('password').value, location: v('location'), interests: Array.from(document.querySelectorAll('input[name=interest]:checked')).map((c) => c.value) })
+      AgriGo.api.post('/auth/register/buyer', {
+        firstName: v('firstName'), lastName: v('lastName'), mobile: v('mobile'), email: v('email'),
+        password: document.getElementById('password').value,
+        location: v('location'),
+        latitude: Number(document.getElementById('latitude').value) || undefined,
+        longitude: Number(document.getElementById('longitude').value) || undefined,
+        interests: Array.from(document.querySelectorAll('input[name=interest]:checked')).map((c) => c.value),
+      })
         .then((data) => {
           AgriGo.Auth.save(data.token, data.user);
           form.classList.add('hidden');

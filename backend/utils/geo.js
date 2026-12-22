@@ -94,6 +94,17 @@ function geocode(text) {
   return null;
 }
 
+/** Prefer real coordinates supplied by the device, then fall back to our text geocoder. */
+function resolveCoordinates(latitude, longitude, text) {
+  const lat = Number(latitude);
+  const lng = Number(longitude);
+  if (Number.isFinite(lat) && Number.isFinite(lng)
+    && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+    return { lat, lng };
+  }
+  return geocode(text) || {};
+}
+
 /** Great-circle distance in km (Haversine). Returns null if any coordinate is missing. */
 function haversineKm(lat1, lng1, lat2, lng2) {
   if ([lat1, lng1, lat2, lng2].some((v) => v === null || v === undefined || Number.isNaN(Number(v)))) return null;
@@ -105,4 +116,4 @@ function haversineKm(lat1, lng1, lat2, lng2) {
   return Math.round(2 * R * Math.asin(Math.sqrt(a)) * 10) / 10;
 }
 
-module.exports = { geocode, haversineKm, CITIES };
+module.exports = { geocode, resolveCoordinates, haversineKm, CITIES };

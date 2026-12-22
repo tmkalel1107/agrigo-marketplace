@@ -2,7 +2,7 @@ const crypto = require('crypto');
 const { Requirement, Product, FarmerProfile, CompanyProfile, MatchPlan, User } = require('../models');
 const { HttpError, asyncHandler } = require('../utils/errors');
 const { requireFields, positiveNumber, oneOf, isDate } = require('../utils/validate');
-const { geocode, haversineKm } = require('../utils/geo');
+const { resolveCoordinates, haversineKm } = require('../utils/geo');
 const { matchRequirement } = require('../services/matching');
 const { createOrder, cancelRequirement } = require('../services/orderService');
 
@@ -65,7 +65,7 @@ exports.create = asyncHandler(async (req, res) => {
       throw new HttpError(403, 'Your company profile must be GST-verified by an administrator to post requirements');
     }
   }
-  const geo = geocode(b.deliveryLocation) || {};
+  const geo = resolveCoordinates(b.latitude, b.longitude, b.deliveryLocation);
   const geocoded = Boolean(geo.lat != null && geo.lng != null);
   const row = await Requirement.create({
     company: req.user.id,

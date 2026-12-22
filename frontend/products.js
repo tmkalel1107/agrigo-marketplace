@@ -90,6 +90,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const floatingCartCount = document.getElementById('floating-cart-count');
   const authNavBtn = document.getElementById('auth-nav-btn');
   const detectLocationBtn = document.getElementById('detect-location-btn');
+  const marketLocationLabel = document.querySelector('.market-location');
 
   let activeCategory = AgriUI.qs('category') || '';
   let activeSearch = AgriUI.qs('q') || '';
@@ -136,6 +137,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (floatingCartCount) floatingCartCount.textContent = `${lineCount} item${lineCount === 1 ? '' : 's'} (${totalItems} kg)`;
   }
   updateCartBadges();
+
+  function refreshLocationLabel() {
+    if (!marketLocationLabel) return;
+    const saved = AgriUI.getSavedLocation ? AgriUI.getSavedLocation() : null;
+    marketLocationLabel.textContent = saved ? '📍 Nearby farms' : '📍 Select your location';
+  }
+  refreshLocationLabel();
 
   function addToCart(product, quantityKg) {
     const qty = Number(quantityKg) || 1;
@@ -398,6 +406,7 @@ document.addEventListener('DOMContentLoaded', () => {
           detectLocationBtn.disabled = false;
           detectLocationBtn.textContent = '✓ Location enabled';
           locationInput.value = 'Nearby farms';
+          refreshLocationLabel();
           AgriUI.toast('Real location saved. Showing nearby produce where available.', 'success');
           loadProducts();
         },

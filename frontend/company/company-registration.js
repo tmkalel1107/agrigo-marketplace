@@ -2,6 +2,16 @@ document.addEventListener('DOMContentLoaded', () => {
   const form = document.getElementById('companyForm');
   const successCard = document.getElementById('successCard');
 
+  if (window.AgriLocation) {
+    AgriLocation.bind({
+      button: '#btn-location',
+      addressInput: '#companyLocation',
+      latitudeInput: '#latitude',
+      longitudeInput: '#longitude',
+      status: '#location-status',
+    });
+  }
+
   const fields = [
     { id: 'companyName', req: true, msg: 'Company name is required' },
     { id: 'contactPerson', req: true, msg: 'Contact person name is required' },
@@ -10,6 +20,7 @@ document.addEventListener('DOMContentLoaded', () => {
     { id: 'email', req: true, pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, msg: 'Enter valid business email' },
     { id: 'password', req: true, minLen: 8, msg: 'Password must be at least 8 characters' },
     { id: 'confirmPassword', req: true, match: 'password', msg: 'Passwords do not match' },
+    { id: 'companyLocation', req: true, msg: 'Company location is required' },
     { id: 'productReq', req: true, msg: 'Commodity required field is required' },
     { id: 'reqQuantity', req: true, minVal: 100, msg: 'Minimum quantity requirement is 100 kg' }
   ];
@@ -57,7 +68,14 @@ document.addEventListener('DOMContentLoaded', () => {
       const btn = form.querySelector('button[type="submit"]');
       if (btn) { btn.disabled = true; btn.dataset.label = btn.textContent; btn.textContent = 'Please wait...'; }
       const v = (id) => document.getElementById(id).value.trim();
-      AgriGo.api.post('/auth/register/company', { companyName: v('companyName'), contactPerson: v('contactPerson'), gstNumber: v('gstNumber').toUpperCase(), mobile: v('mobile'), email: v('email'), password: document.getElementById('password').value, productReq: v('productReq'), reqQuantity: v('reqQuantity') })
+      AgriGo.api.post('/auth/register/company', {
+        companyName: v('companyName'), contactPerson: v('contactPerson'), gstNumber: v('gstNumber').toUpperCase(),
+        mobile: v('mobile'), email: v('email'), password: document.getElementById('password').value,
+        address: v('companyLocation'),
+        latitude: Number(document.getElementById('latitude').value) || undefined,
+        longitude: Number(document.getElementById('longitude').value) || undefined,
+        productReq: v('productReq'), reqQuantity: v('reqQuantity'),
+      })
         .then((data) => {
           AgriGo.Auth.save(data.token, data.user);
           form.classList.add('hidden');

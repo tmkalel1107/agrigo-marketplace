@@ -15,7 +15,7 @@ const {
 } = require('../models');
 const { HttpError, asyncHandler } = require('../utils/errors');
 const { isEmail, isMobile, isGST, requireFields, positiveNumber } = require('../utils/validate');
-const { geocode } = require('../utils/geo');
+const { resolveCoordinates } = require('../utils/geo');
 
 const DUMMY_HASH = bcrypt.hashSync('dummy_password_timing_shield', 10);
 
@@ -57,7 +57,7 @@ const CATEGORY_MAP = { Perishable: 'vegetables', 'Non-Perishable': 'grains' };
 exports.registerFarmer = asyncHandler(async (req, res) => {
   const b = req.body;
   requireFields(b, ['farmLocation']);
-  const geo = geocode(b.farmLocation) || {};
+  const geo = resolveCoordinates(b.latitude, b.longitude, b.farmLocation);
 
   const user = await createUser('farmer', b);
   try {
@@ -96,7 +96,7 @@ exports.registerFarmer = asyncHandler(async (req, res) => {
 exports.registerBuyer = asyncHandler(async (req, res) => {
   const b = req.body;
   requireFields(b, ['location']);
-  const geo = geocode(b.location) || {};
+  const geo = resolveCoordinates(b.latitude, b.longitude, b.location);
   const interests = Array.isArray(b.interests) ? b.interests.join(',') : (b.interests || null);
 
   const user = await createUser('buyer', b);
@@ -122,7 +122,7 @@ exports.registerCompany = asyncHandler(async (req, res) => {
   if (!isGST(b.gstNumber)) throw new HttpError(400, 'Enter a valid 15-character GSTIN (e.g. 27AAAAA0000A1Z5)');
 
   const address = b.address || b.location || null;
-  const geo = geocode(address) || {};
+  const geo = resolveCoordinates(b.latitude, b.longitude, address);
   const [first, ...rest] = String(b.contactPerson).trim().split(/\s+/);
   const user = await createUser('company', { ...b, firstName: first, lastName: rest.join(' ') });
 
@@ -220,11 +220,7 @@ exports.updateProfile = asyncHandler(async (req, res) => {
         } else {
           profile.location = addr;
         }
-        const suppliedLat = Number(b.latitude);
-        const suppliedLng = Number(b.longitude);
-        const hasValidCoordinates = Number.isFinite(suppliedLat) && Number.isFinite(suppliedLng)
-          && suppliedLat >= -90 && suppliedLat <= 90 && suppliedLng >= -180 && suppliedLng <= 180;
-        const geo = hasValidCoordinates ? { lat: suppliedLat, lng: suppliedLng } : (geocode(addr) || {});
+        const geo = resolveCoordinates(b.latitude, b.longitude, addr);
         profile.latitude = geo.lat ?? null;
         profile.longitude = geo.lng ?? null;
       }

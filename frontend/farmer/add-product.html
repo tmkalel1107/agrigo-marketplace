@@ -88,6 +88,12 @@
                 <div class="form-group">
                   <label class="form-label" for="crop-location">Farm / Pickup Location</label>
                   <input type="text" id="crop-location" class="form-control" placeholder="Leave empty to use profile location">
+                  <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:7px;">
+                    <button type="button" id="btn-crop-location" class="btn btn-secondary btn-sm">🛰️ Use current GPS</button>
+                    <small id="crop-location-status" style="color:var(--muted);">Precise coordinates improve nearby buyer matching.</small>
+                  </div>
+                  <input type="hidden" id="crop-latitude">
+                  <input type="hidden" id="crop-longitude">
                 </div>
               </div>
 
@@ -119,6 +125,7 @@
 
   <script src="/js/api.js"></script>
   <script src="/js/common.js"></script>
+  <script src="/js/location.js"></script>
   <script src="/js/shell.js"></script>
 <script>
   window.KrishiSethuImages = (() => {
@@ -142,6 +149,16 @@
       const submitBtn = document.getElementById('submit-btn');
       const errorBox = document.getElementById('error-box');
 
+      if (window.AgriLocation) {
+        AgriLocation.bind({
+          button: '#btn-crop-location',
+          addressInput: '#crop-location',
+          latitudeInput: '#crop-latitude',
+          longitudeInput: '#crop-longitude',
+          status: '#crop-location-status',
+        });
+      }
+
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         AgriUI.showError(errorBox, null);
@@ -153,6 +170,8 @@
         const pricePerKg = Number(document.getElementById('crop-price').value);
         const availableFrom = document.getElementById('crop-date').value;
         const location = document.getElementById('crop-location').value.trim();
+        const latitude = Number(document.getElementById('crop-latitude').value);
+        const longitude = Number(document.getElementById('crop-longitude').value);
         const imageUrl = await window.KrishiSethuImages.getCover();
         const description = document.getElementById('crop-desc').value.trim();
 
@@ -185,6 +204,8 @@
             pricePerKg,
             availableFrom,
             location: location || undefined,
+            latitude: Number.isFinite(latitude) ? latitude : undefined,
+            longitude: Number.isFinite(longitude) ? longitude : undefined,
             imageUrl,
             description,
           });

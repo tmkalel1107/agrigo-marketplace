@@ -178,7 +178,7 @@
             gstBadge.innerHTML = '<span class="badge badge-pending">⏳ GST Verification Pending</span>';
           }
 
-          if (p.latitude && p.longitude) {
+          if (p.latitude != null && p.longitude != null) {
             profileCoordinates = { lat: Number(p.latitude), lng: Number(p.longitude) };
             document.getElementById('view-gps').textContent = `Lat: ${p.latitude.toFixed(4)}, Lng: ${p.longitude.toFixed(4)}`;
           } else {

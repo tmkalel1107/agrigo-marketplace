@@ -123,8 +123,13 @@
                   <button type="button" id="btn-prefill-profile" class="btn btn-text btn-sm" style="padding:0; font-size:0.8rem; color:var(--primary);">
                     📍 Use Company Location
                   </button>
+                  <button type="button" id="btn-current-gps" class="btn btn-text btn-sm" style="padding:0; font-size:0.8rem; color:var(--primary);">
+                    🛰️ Current GPS
+                  </button>
                 </div>
                 <input type="text" id="input-delivery-location" class="form-input" placeholder="e.g. Plot 42, MIDC Industrial Area, Pune, Maharashtra" required>
+                <input type="hidden" id="input-delivery-latitude">
+                <input type="hidden" id="input-delivery-longitude">
                 <span style="font-size:0.78rem; color:#214625; background:#EAF2E4; padding:4px 8px; border-radius:var(--radius-sm); margin-top:6px; display:inline-block;">
                   💡 <strong>Pro-Tip:</strong> Ensure the city name (e.g. Pune, Nashik, Solapur) is present in the address for precise Haversine distance computation.
                 </span>
@@ -152,6 +157,7 @@
 
   <script src="/js/api.js"></script>
   <script src="/js/common.js"></script>
+  <script src="/js/location.js"></script>
   <script src="/js/shell.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
@@ -161,6 +167,7 @@
       const alertContainer = document.getElementById('form-alert-container');
       const btnSubmit = document.getElementById('btn-submit');
       const btnPrefill = document.getElementById('btn-prefill-profile');
+      const btnCurrentGps = document.getElementById('btn-current-gps');
       const unitButtons = document.querySelectorAll('#unit-toggle button');
       const neededByInput = document.getElementById('input-needed-by');
       const deliveryInput = document.getElementById('input-delivery-location');
@@ -186,6 +193,10 @@
           if (companyProfile.address || companyProfile.location) {
             deliveryInput.value = companyProfile.address || companyProfile.location;
           }
+          if (companyProfile.latitude != null && companyProfile.longitude != null) {
+            document.getElementById('input-delivery-latitude').value = companyProfile.latitude;
+            document.getElementById('input-delivery-longitude').value = companyProfile.longitude;
+          }
           if (companyProfile.primaryCommodity) {
             document.getElementById('input-commodity').value = companyProfile.primaryCommodity;
           }
@@ -205,6 +216,15 @@
           AgriUI.toast('No registered address found in company profile', 'warning');
         }
       });
+
+      if (window.AgriLocation) {
+        AgriLocation.bind({
+          button: btnCurrentGps,
+          addressInput: deliveryInput,
+          latitudeInput: '#input-delivery-latitude',
+          longitudeInput: '#input-delivery-longitude',
+        });
+      }
 
       // Unit toggle handler
       unitButtons.forEach(btn => {
@@ -254,6 +274,8 @@
             minGrade,
             neededBy,
             deliveryLocation,
+            latitude: Number(document.getElementById('input-delivery-latitude').value) || undefined,
+            longitude: Number(document.getElementById('input-delivery-longitude').value) || undefined,
             notes: notes || undefined,
           };
 

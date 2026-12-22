@@ -1,0 +1,19 @@
+{
+  "name": "AgriGo – Farm to Market",
+  "short_name": "AgriGo",
+  "description": "A direct marketplace connecting farmers, customers and businesses.",
+  "start_url": "/index.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f7f6ef",
+  "theme_color": "#1f5a37",
+  "icons": [
+    {
+      "src": "/agrigo-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
