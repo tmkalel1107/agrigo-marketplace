@@ -68,9 +68,14 @@ function getGateway() {
   }
 
   const instance = new Razorpay({ key_id: keyId, key_secret: keySecret });
+  const isLiveMode = keyId.startsWith('rzp_live_');
+  if (process.env.NODE_ENV === 'production' && !isLiveMode) {
+    console.warn('[Razorpay] Production is using test keys. Switch RAZORPAY_KEY_ID/SECRET to Live mode before accepting real payments.');
+  }
 
   return {
     isConfigured: () => true,
+    isLiveMode: () => isLiveMode,
     getKeyId: () => keyId,
     createOrder: async ({ amountPaise, currency = 'INR', receipt, notes = {} }) => {
       return wrapCall(() => instance.orders.create({

@@ -53,6 +53,43 @@ body[data-agrigo-role] .order-card { border: 1px solid var(--rp-line); border-ra
 .btn-danger { border:1px solid #c53b31; background:#fff; color:#a32b25; }
 .btn-danger:hover { background:#c53b31; color:#fff; }
 
+/* Shared 3D depth for farmer, buyer, company and admin surfaces. */
+body[data-agrigo-role] .app-content { perspective: 1400px; }
+body[data-agrigo-role] .card,
+body[data-agrigo-role] .stat-card,
+body[data-agrigo-role] .form-card,
+body[data-agrigo-role] .panel,
+body[data-agrigo-role] .order-card,
+body[data-agrigo-role] .premium-membership-card,
+body[data-agrigo-role] .premium-feature-strip > div { transform-style: preserve-3d; transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease; }
+body[data-agrigo-role] .card:hover,
+body[data-agrigo-role] .stat-card:hover,
+body[data-agrigo-role] .form-card:hover,
+body[data-agrigo-role] .panel:hover,
+body[data-agrigo-role] .order-card:hover,
+body[data-agrigo-role] .premium-feature-strip > div:hover { transform: translateY(-4px) rotateX(1deg); border-color: #c8ddb9 !important; box-shadow: 0 18px 36px rgba(18,61,41,.12) !important; }
+body[data-agrigo-role] .app-topbar { box-shadow: 0 5px 20px rgba(18,61,41,.06); }
+body[data-agrigo-role] .btn { transition: transform .2s ease, box-shadow .2s ease, background .2s ease; }
+body[data-agrigo-role] .btn:hover { transform: translateY(-2px); box-shadow: 0 9px 18px rgba(18,61,41,.13); }
+body[data-agrigo-role] .premium-membership-card { box-shadow: 0 14px 28px rgba(18,61,41,.07); }
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-agrigo-role] .card,
+  body[data-agrigo-role] .stat-card,
+  body[data-agrigo-role] .form-card,
+  body[data-agrigo-role] .panel,
+  body[data-agrigo-role] .order-card,
+  body[data-agrigo-role] .premium-feature-strip > div,
+  body[data-agrigo-role] .btn { transition: none; }
+  body[data-agrigo-role] .card:hover,
+  body[data-agrigo-role] .stat-card:hover,
+  body[data-agrigo-role] .form-card:hover,
+  body[data-agrigo-role] .panel:hover,
+  body[data-agrigo-role] .order-card:hover,
+  body[data-agrigo-role] .premium-feature-strip > div:hover,
+  body[data-agrigo-role] .btn:hover { transform: none; }
+}
+
 @media (max-width: 900px) {
   body[data-agrigo-role] .app-sidebar { left: -286px; }
   body[data-agrigo-role] .app-sidebar.open { left: 0; }
