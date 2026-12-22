@@ -6,6 +6,7 @@ const { auth, requireRole } = require('../middleware/auth');
 const { HttpError, asyncHandler } = require('../utils/errors');
 const paymentService = require('../services/paymentService');
 const refundService = require('../services/refundService');
+const membershipService = require('../services/membershipService');
 const { getGateway } = require('../config/razorpay');
 const { Payment, ProcessedWebhook, PaymentAuditLog, Refund } = require('../models');
 
@@ -181,6 +182,11 @@ async function handleWebhook(req, res) {
       const gwRefund = payload.payload?.refund?.entity;
       if (gwRefund?.id) {
         await refundService.handleRefundFailed(gwRefund.id, gwRefund.error_description || 'Refund failed at gateway');
+      }
+    } else if (event && event.startsWith('subscription.')) {
+      const subscriptionEntity = payload.payload?.subscription?.entity;
+      if (subscriptionEntity?.id) {
+        await membershipService.updateFromWebhook(subscriptionEntity, event, payload);
       }
     }
   } catch (err) {

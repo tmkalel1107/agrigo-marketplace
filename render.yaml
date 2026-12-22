@@ -36,5 +36,13 @@ services:
         sync: false
       - key: RAZORPAY_WEBHOOK_SECRET
         sync: false
+      - key: RAZORPAY_MEMBERSHIP_TOTAL_COUNT
+        value: "12"
+      - key: RAZORPAY_MEMBERSHIP_PLAN_BUYER
+        sync: false
+      - key: RAZORPAY_MEMBERSHIP_PLAN_FARMER
+        sync: false
+      - key: RAZORPAY_MEMBERSHIP_PLAN_COMPANY
+        sync: false
       - key: ALLOWED_ORIGINS
         sync: false

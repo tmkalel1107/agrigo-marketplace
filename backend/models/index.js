@@ -259,6 +259,49 @@ const paymentAuditLogSchema = new mongoose.Schema({
 });
 paymentAuditLogSchema.index({ order: 1, at: -1 });
 
+const membershipPlanSchema = new mongoose.Schema({
+  key: { type: String, required: true, unique: true, trim: true },
+  name: { type: String, required: true, trim: true },
+  amountPaise: { type: Number, required: true, min: 100 },
+  currency: { type: String, default: 'INR' },
+  period: { type: String, default: 'monthly' },
+  interval: { type: Number, default: 1, min: 1 },
+  gatewayPlanId: { type: String, unique: true, sparse: true },
+  gatewayMode: { type: String, enum: ['test', 'live'], default: 'test' },
+  active: { type: Boolean, default: true },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now },
+});
+
+const membershipSubscriptionSchema = new mongoose.Schema({
+  user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  role: { type: String, enum: ['farmer', 'buyer', 'company'], required: true },
+  planKey: { type: String, required: true, trim: true },
+  planName: { type: String, required: true, trim: true },
+  plan: { type: mongoose.Schema.Types.ObjectId, ref: 'MembershipPlan', default: null },
+  gatewayPlanId: { type: String, required: true },
+  gatewaySubscriptionId: { type: String, required: true, unique: true },
+  status: {
+    type: String,
+    enum: ['created', 'authenticated', 'active', 'pending', 'halted', 'paused', 'cancelled', 'completed', 'expired', 'failed'],
+    default: 'created',
+  },
+  amountPaise: { type: Number, required: true, min: 100 },
+  currency: { type: String, default: 'INR' },
+  totalCount: { type: Number, default: 12, min: 1 },
+  authPaymentId: { type: String, default: null },
+  lastPaymentId: { type: String, default: null },
+  lastInvoiceId: { type: String, default: null },
+  currentStart: { type: Date, default: null },
+  currentEnd: { type: Date, default: null },
+  chargeAt: { type: Date, default: null },
+  cancelAtCycleEnd: { type: Boolean, default: false },
+  cancelledAt: { type: Date, default: null },
+  rawLastEvent: { type: mongoose.Schema.Types.Mixed, default: null },
+}, { timestamps: true });
+membershipSubscriptionSchema.index({ user: 1, status: 1, createdAt: -1 });
+membershipSubscriptionSchema.index({ user: 1, planKey: 1, status: 1 });
+
 const refundSchema = new mongoose.Schema({
   order: { type: mongoose.Schema.Types.ObjectId, ref: 'Order', required: true },
   payment: { type: mongoose.Schema.Types.ObjectId, ref: 'Payment', default: null },
@@ -346,6 +389,8 @@ const Rating = mongoose.model('Rating', ratingSchema);
 const Payment = mongoose.model('Payment', paymentSchema);
 const ProcessedWebhook = mongoose.model('ProcessedWebhook', processedWebhookSchema);
 const PaymentAuditLog = mongoose.model('PaymentAuditLog', paymentAuditLogSchema);
+const MembershipPlan = mongoose.model('MembershipPlan', membershipPlanSchema);
+const MembershipSubscription = mongoose.model('MembershipSubscription', membershipSubscriptionSchema);
 const Refund = mongoose.model('Refund', refundSchema);
 const FarmerLedgerEntry = mongoose.model('FarmerLedgerEntry', farmerLedgerEntrySchema);
 const Payout = mongoose.model('Payout', payoutSchema);
@@ -368,6 +413,8 @@ module.exports = {
   Payment,
   ProcessedWebhook,
   PaymentAuditLog,
+  MembershipPlan,
+  MembershipSubscription,
   Refund,
   FarmerLedgerEntry,
   Payout,

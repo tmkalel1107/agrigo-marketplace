@@ -31,6 +31,15 @@ function verifyWebhookSignature(rawBody, signature, secret) {
   return safeTimingCompare(expected, signature);
 }
 
+function verifySubscriptionSignature(paymentId, subscriptionId, signature, secret) {
+  if (!paymentId || !subscriptionId || !signature || !secret) return false;
+  const expected = crypto
+    .createHmac('sha256', secret)
+    .update(`${paymentId}|${subscriptionId}`)
+    .digest('hex');
+  return safeTimingCompare(expected, signature);
+}
+
 function getGateway() {
   if (testGateway) {
     return testGateway;
@@ -50,8 +59,13 @@ function getGateway() {
       fetchPaymentsOfOrder: async () => { throw new HttpError(503, 'Payment gateway is not configured'); },
       createRefund: async () => { throw new HttpError(503, 'Payment gateway is not configured'); },
       fetchRefund: async () => { throw new HttpError(503, 'Payment gateway is not configured'); },
+      createPlan: async () => { throw new HttpError(503, 'Payment gateway is not configured'); },
+      createSubscription: async () => { throw new HttpError(503, 'Payment gateway is not configured'); },
+      fetchSubscription: async () => { throw new HttpError(503, 'Payment gateway is not configured'); },
+      cancelSubscription: async () => { throw new HttpError(503, 'Payment gateway is not configured'); },
       verifyCheckoutSignature: () => false,
       verifyWebhookSignature: () => false,
+      verifySubscriptionSignature: () => false,
     };
   }
 
@@ -89,6 +103,13 @@ function getGateway() {
     fetchOrder: async (id) => wrapCall(() => instance.orders.fetch(id), 'fetchOrder'),
     fetchPayment: async (id) => wrapCall(() => instance.payments.fetch(id), 'fetchPayment'),
     fetchPaymentsOfOrder: async (id) => wrapCall(() => instance.orders.fetchPayments(id), 'fetchPaymentsOfOrder'),
+    createPlan: async (payload) => wrapCall(() => instance.plans.create(payload), 'createPlan'),
+    createSubscription: async (payload) => wrapCall(() => instance.subscriptions.create(payload), 'createSubscription'),
+    fetchSubscription: async (id) => wrapCall(() => instance.subscriptions.fetch(id), 'fetchSubscription'),
+    cancelSubscription: async (id, cancelAtCycleEnd = false) => wrapCall(
+      () => instance.subscriptions.cancel(id, Boolean(cancelAtCycleEnd)),
+      'cancelSubscription'
+    ),
     capturePayment: async (paymentId, amountPaise, currency = 'INR') => {
       return wrapCall(() => instance.payments.capture(paymentId, Math.round(Number(amountPaise)), currency), 'capturePayment');
     },
@@ -101,6 +122,7 @@ function getGateway() {
     fetchRefund: async (id) => wrapCall(() => instance.refunds.fetch(id), 'fetchRefund'),
     verifyCheckoutSignature: (orderId, paymentId, sig) => verifyCheckoutSignature(orderId, paymentId, sig, keySecret),
     verifyWebhookSignature: (rawBody, sig) => verifyWebhookSignature(rawBody, sig, webhookSecret),
+    verifySubscriptionSignature: (paymentId, subscriptionId, sig) => verifySubscriptionSignature(paymentId, subscriptionId, sig, keySecret),
   };
 }
 
@@ -113,5 +135,6 @@ module.exports = {
   setGatewayForTests,
   verifyCheckoutSignature,
   verifyWebhookSignature,
+  verifySubscriptionSignature,
   safeTimingCompare,
 };

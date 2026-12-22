@@ -177,6 +177,7 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/products', require('./routes/productRoutes'));
+app.use('/api/membership', require('./routes/membershipRoutes'));
 app.use('/api/requirements', require('./routes/requirementRoutes'));
 app.use('/api/orders', require('./routes/orderRoutes'));
 app.use('/api/deliveries', require('./routes/deliveryRoutes'));

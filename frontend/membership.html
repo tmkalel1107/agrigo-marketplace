@@ -26,6 +26,9 @@
     .membership-plan ul { display:grid; gap:10px; margin:0 0 22px; padding:0; list-style:none; color:#607166; font-size:.84rem; }
     .membership-plan li::before { content:'✓'; display:inline-grid; place-items:center; width:19px; height:19px; margin-right:8px; border-radius:50%; background:#e6f3cf; color:#3e7f3f; font-size:.7rem; font-weight:900; }
     .membership-note { padding:17px 19px; border:1px solid #e1e9df; border-radius:16px; background:#f7faf5; color:#6e7e72; font-size:.78rem; }
+    .membership-status { margin:0 0 18px; padding:13px 16px; border:1px solid #dbe8cf; border-radius:14px; background:#f4faed; color:#456346; font-size:.82rem; }
+    .membership-status:empty { display:none; }
+    .membership-plan .btn[disabled] { cursor:default; opacity:.7; }
     @media(max-width:650px){ .membership-hero{padding:23px 18px}.membership-hero h2{font-size:1.55rem}.membership-hero-art{font-size:3rem}.membership-plans{grid-template-columns:1fr}.membership-plan{padding:19px} }
   </style>
 </head>
@@ -40,14 +43,16 @@
             <div><span class="premium-page-kicker" style="color:#d9f06b;">AGRIGO MEMBERSHIP</span><h2 id="membership-heading">Grow more with AgriGo</h2><p id="membership-subheading">Premium tools designed around your role, your location and your growth.</p></div>
             <div class="membership-hero-art">✦</div>
           </div>
+          <div class="membership-status" id="membership-status" aria-live="polite"></div>
           <div class="membership-plans" id="membership-plans"></div>
-          <div class="membership-note"><strong>How this helps AgriGo:</strong> membership creates predictable recurring revenue while giving active customers, farmers and companies better tools. Secure paid activation will be connected to Razorpay subscription checkout before launch.</div>
+          <div class="membership-note"><strong>Secure recurring billing:</strong> your first payment authorises the monthly plan. Razorpay then handles future billing, while AgriGo verifies every payment and subscription webhook before keeping premium access active.</div>
         </div>
       </main>
     </div>
   </div>
   <script src="/js/api.js"></script>
   <script src="/js/common.js"></script>
+  <script src="/js/payments.js"></script>
   <script src="/js/shell.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
@@ -65,9 +70,61 @@
       document.getElementById('membership-subheading').textContent = config.sub;
       document.getElementById('membership-plans').innerHTML = `
         <article class="membership-plan"><span class="premium-page-kicker">CURRENT ACCESS</span><h3>AgriGo Free</h3><div class="price">₹0 <small>forever</small></div><ul><li>Marketplace access</li><li>Secure cart and order tracking</li><li>Standard notifications</li><li>Real GPS location support</li></ul><span class="badge badge-confirmed">Active now</span></article>
-        <article class="membership-plan featured"><span class="premium-page-kicker">RECOMMENDED FOR YOU</span><h3>AgriGo ${config.premium}</h3><div class="price">${config.price} <small>/ month</small></div><ul>${config.benefits.map(item => `<li>${AgriUI.escapeHtml(item)}</li>`).join('')}</ul><button type="button" class="btn btn-primary" id="membership-upgrade">Request secure upgrade →</button></article>
+        <article class="membership-plan featured"><span class="premium-page-kicker">RECOMMENDED FOR YOU</span><h3>AgriGo ${config.premium}</h3><div class="price">${config.price} <small>/ month</small></div><ul>${config.benefits.map(item => `<li>${AgriUI.escapeHtml(item)}</li>`).join('')}</ul>${role === 'admin' ? '<span class="badge badge-confirmed">Admin view only</span>' : '<button type="button" class="btn btn-primary" id="membership-upgrade">Start secure monthly membership →</button>'}</article>
       `;
-      document.getElementById('membership-upgrade').addEventListener('click', () => AgriUI.toast('Secure membership checkout will be enabled after Razorpay subscription setup.', 'info'));
+
+      const statusBox = document.getElementById('membership-status');
+      const upgradeButton = document.getElementById('membership-upgrade');
+
+      async function loadMembership() {
+        try {
+          const result = await AgriGo.api.get('/membership/me');
+          const membership = result.membership || {};
+          if (membership.isPremium) {
+            statusBox.textContent = `✓ ${membership.plan?.name || 'Premium'} is active${membership.currentEnd ? ` until ${new Date(membership.currentEnd).toLocaleDateString('en-IN')}` : ''}.`;
+            if (upgradeButton) {
+              upgradeButton.textContent = 'Membership active';
+              upgradeButton.disabled = true;
+            }
+          } else if (['created', 'pending', 'halted', 'paused'].includes(membership.status)) {
+            statusBox.textContent = `Membership status: ${membership.status}. Complete or retry the Razorpay checkout to activate premium access.`;
+          }
+        } catch (err) {
+          statusBox.textContent = '';
+        }
+      }
+
+      if (upgradeButton) {
+        upgradeButton.addEventListener('click', async () => {
+          upgradeButton.disabled = true;
+          const originalText = upgradeButton.textContent;
+          try {
+            await AgriPay.startSubscription(role, {
+              onPending: (message) => { statusBox.textContent = message; },
+              onSuccess: () => {
+                statusBox.textContent = '✓ Membership activated successfully.';
+                AgriUI.toast('Welcome to AgriGo Premium!', 'success');
+                upgradeButton.textContent = 'Membership active';
+              },
+              onFailure: (err) => {
+                statusBox.textContent = err.message || 'Membership payment could not be completed.';
+                AgriUI.toast(statusBox.textContent, 'error');
+              },
+              onDismiss: () => { statusBox.textContent = 'Checkout closed. You can try again when ready.'; },
+            });
+          } catch (err) {
+            statusBox.textContent = err.message || 'Membership checkout could not start.';
+            AgriUI.toast(statusBox.textContent, 'error');
+          } finally {
+            if (!upgradeButton.disabled || upgradeButton.textContent === originalText) {
+              upgradeButton.disabled = false;
+              upgradeButton.textContent = originalText;
+            }
+          }
+        });
+      }
+
+      loadMembership();
     });
   </script>
 </body>

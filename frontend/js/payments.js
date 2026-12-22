@@ -47,6 +47,118 @@
     return orderIdempotencyKeys.get(orderId);
   }
 
+  const inFlightMembership = new Map();
+
+  async function pollMembershipStatus(callbacks = {}) {
+    const maxAttempts = 15;
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      const result = await AgriGo.api.get('/membership/me');
+      const status = result.membership?.status;
+      if (result.membership?.isPremium || ['cancelled', 'halted', 'failed', 'completed', 'expired'].includes(status)) {
+        return result.membership;
+      }
+      if (callbacks.onPending) callbacks.onPending('Confirming your membership with Razorpay...');
+      if (attempt < maxAttempts) await new Promise((resolve) => setTimeout(resolve, 2000));
+    }
+    return (await AgriGo.api.get('/membership/me')).membership;
+  }
+
+  /** Start a Razorpay recurring membership subscription. */
+  async function startSubscription(planKey, callbacks = {}) {
+    if (!planKey) throw new Error('Membership plan is required');
+    if (inFlightMembership.has(planKey)) return inFlightMembership.get(planKey);
+
+    const checkoutPromise = (async () => {
+      try {
+        if (callbacks.onPending) callbacks.onPending('Preparing your secure membership checkout...');
+        const [RazorpaySdk, init] = await Promise.all([
+          loadRazorpayScript(),
+          AgriGo.api.post('/membership/subscribe', { planKey }),
+        ]);
+
+        if (!init.keyId || !init.gatewaySubscriptionId) {
+          throw new Error('Could not create the membership subscription.');
+        }
+
+        const currentUser = AgriGo.Auth.user || {};
+        const prefillName = [currentUser.firstName, currentUser.lastName].filter(Boolean).join(' ').trim();
+
+        return new Promise((resolve) => {
+          let finished = false;
+          const finish = (result) => {
+            if (finished) return;
+            finished = true;
+            inFlightMembership.delete(planKey);
+            resolve(result);
+          };
+
+          const options = {
+            key: init.keyId,
+            subscription_id: init.gatewaySubscriptionId,
+            name: 'AgriGo Membership',
+            description: `${init.plan?.name || 'Premium'} monthly membership`,
+            image: `${window.location.origin}/agrigo-logo.svg`,
+            prefill: {
+              name: prefillName || undefined,
+              email: currentUser.email || undefined,
+              contact: currentUser.mobile || undefined,
+            },
+            theme: { color: '#315C32' },
+            modal: {
+              ondismiss: () => {
+                if (!finished) {
+                  if (callbacks.onDismiss) callbacks.onDismiss();
+                  finish({ status: 'dismissed' });
+                }
+              },
+            },
+            handler: async (response) => {
+              if (finished) return;
+              try {
+                if (callbacks.onPending) callbacks.onPending('Payment submitted. Verifying membership securely...');
+                const verifyResult = await AgriGo.api.post('/membership/verify', {
+                  subscriptionId: init.gatewaySubscriptionId,
+                  razorpay_subscription_id: response.razorpay_subscription_id,
+                  razorpay_payment_id: response.razorpay_payment_id,
+                  razorpay_signature: response.razorpay_signature,
+                });
+                const membership = verifyResult.membership?.isPremium
+                  ? verifyResult.membership
+                  : await pollMembershipStatus(callbacks);
+                if (membership?.isPremium) {
+                  if (callbacks.onSuccess) callbacks.onSuccess(membership);
+                  finish({ status: 'success', membership });
+                } else {
+                  const err = new Error('Payment received; membership activation is still being confirmed. Refresh in a moment.');
+                  if (callbacks.onFailure) callbacks.onFailure(err, membership);
+                  finish({ status: 'pending', error: err, membership });
+                }
+              } catch (err) {
+                if (callbacks.onFailure) callbacks.onFailure(err);
+                finish({ status: 'failed', error: err });
+              }
+            },
+          };
+
+          const rzpInstance = new RazorpaySdk(options);
+          rzpInstance.on('payment.failed', (failureData) => {
+            const description = failureData?.error?.description || 'Membership payment was declined.';
+            const err = new Error(description);
+            if (callbacks.onFailure) callbacks.onFailure(err);
+          });
+          rzpInstance.open();
+        });
+      } catch (err) {
+        inFlightMembership.delete(planKey);
+        if (callbacks.onFailure) callbacks.onFailure(err);
+        throw err;
+      }
+    })();
+
+    inFlightMembership.set(planKey, checkoutPromise);
+    return checkoutPromise;
+  }
+
   /**
    * Polls /api/orders/:id/payment-status every 2s (up to 30s)
    */
@@ -243,6 +355,8 @@
 
   window.AgriPay = {
     startCheckout,
+    startSubscription,
+    pollMembershipStatus,
     pollPaymentStatus,
     loadRazorpayScript,
   };
