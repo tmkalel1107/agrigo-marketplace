@@ -91,10 +91,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const authNavBtn = document.getElementById('auth-nav-btn');
   const detectLocationBtn = document.getElementById('detect-location-btn');
   const marketLocationLabel = document.querySelector('.market-location');
+  const freshPlusMode = document.getElementById('fresh-plus-mode');
 
   let activeCategory = AgriUI.qs('category') || '';
   let activeSearch = AgriUI.qs('q') || '';
   let activeGrade = AgriUI.qs('grade') || '';
+  let activeSort = AgriUI.qs('sort') || '';
 
   // Initialize form controls from URL
   if (activeCategory) {
@@ -104,6 +106,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   if (activeSearch) searchInput.value = activeSearch;
   if (activeGrade) gradeSelect.value = activeGrade;
+  if (['newest', 'price', 'rating', 'quantity', 'distance'].includes(activeSort)) sortSelect.value = activeSort;
 
   // Setup Auth Navbar State
   function updateNavAuth() {
@@ -144,6 +147,35 @@ document.addEventListener('DOMContentLoaded', () => {
     marketLocationLabel.textContent = saved ? '📍 Nearby farms' : '📍 Select your location';
   }
   refreshLocationLabel();
+
+  async function enableFreshPlusMode() {
+    const user = AgriGo.Auth.user;
+    if (!AgriGo.Auth.token || !user || user.role !== 'buyer') return;
+    try {
+      const [membershipRes, profileRes] = await Promise.all([
+        AgriGo.api.get('/membership/me'),
+        AgriGo.api.get('/auth/me'),
+      ]);
+      if (!membershipRes.membership?.isPremium) return;
+      if (freshPlusMode) freshPlusMode.style.display = 'inline';
+
+      const profile = profileRes.profile || {};
+      if (!AgriUI.getSavedLocation || !AgriUI.getSavedLocation()) {
+        const lat = Number(profile.latitude);
+        const lng = Number(profile.longitude);
+        if (Number.isFinite(lat) && Number.isFinite(lng)) {
+          localStorage.setItem('agrigo_location', JSON.stringify({ lat, lng, capturedAt: new Date().toISOString(), source: 'profile' }));
+        }
+      }
+      if (sortSelect.value === 'newest' && AgriUI.getSavedLocation && AgriUI.getSavedLocation()) {
+        sortSelect.value = 'distance';
+      }
+      refreshLocationLabel();
+    } catch (error) {
+      // Marketplace remains usable if the optional premium context request fails.
+      console.warn('Could not enable Fresh+ marketplace mode', error);
+    }
+  }
 
   function addToCart(product, quantityKg) {
     const qty = Number(quantityKg) || 1;
@@ -428,6 +460,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Initial Load
-  loadProducts();
+  // Premium buyers get the real nearby-harvest experience automatically when GPS/profile coordinates exist.
+  enableFreshPlusMode().finally(loadProducts);
 });

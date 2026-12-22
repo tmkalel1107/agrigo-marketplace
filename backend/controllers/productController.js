@@ -1,8 +1,9 @@
-const { Product, FarmerProfile, User } = require('../models');
+const { Product, FarmerProfile, User, MembershipSubscription } = require('../models');
 const { HttpError, asyncHandler } = require('../utils/errors');
 const { requireFields, positiveNumber, oneOf, isDate } = require('../utils/validate');
 const { resolveCoordinates, haversineKm } = require('../utils/geo');
 const { resolveProductImage, looksLikeLegacyCropAsset } = require('../utils/productImages');
+const { notify } = require('../services/notify');
 
 function escapeRegex(str) {
   return String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -223,6 +224,22 @@ exports.create = asyncHandler(async (req, res) => {
     imageUrl: p.imageUrl,
     status: 'active',
   });
+
+  // Fresh+ buyers receive an in-app early harvest alert when a new listing goes live.
+  // Notification failures must never block a farmer from publishing a valid listing.
+  try {
+    const premiumBuyerIds = await MembershipSubscription.find({
+      role: 'buyer',
+      status: { $in: ['authenticated', 'active'] },
+    }).distinct('user');
+    await Promise.allSettled(premiumBuyerIds.map((buyerId) => notify(
+      buyerId,
+      'Fresh+ early harvest alert',
+      `${product.name} is newly available from a verified AgriGo farmer. Open the marketplace to view it first.`
+    )));
+  } catch (notificationError) {
+    console.warn('Premium harvest alert delivery failed:', notificationError.message);
+  }
 
   res.status(201).json({ success: true, productId: product._id.toString() });
 });

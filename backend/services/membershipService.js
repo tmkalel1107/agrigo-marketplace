@@ -45,6 +45,27 @@ const ACTIVE_STATUSES = ['created', 'authenticated', 'active', 'pending', 'halte
 const PREMIUM_STATUSES = ['authenticated', 'active'];
 const TOTAL_COUNT = Math.max(1, Number.parseInt(process.env.RAZORPAY_MEMBERSHIP_TOTAL_COUNT || '12', 10) || 12);
 
+const FEATURE_CATALOG = Object.freeze({
+  buyer: [
+    { key: 'nearby_harvests', label: 'Fresh+ nearby harvest mode' },
+    { key: 'saved_delivery', label: 'Saved delivery address and faster checkout' },
+    { key: 'harvest_alerts', label: 'Early fresh-harvest alerts' },
+    { key: 'priority_support', label: 'Priority buyer order assistance' },
+  ],
+  farmer: [
+    { key: 'priority_discovery', label: 'Priority listing discovery' },
+    { key: 'harvest_insights', label: 'Harvest and price insights' },
+    { key: 'verified_badge', label: 'Premium producer trust badge' },
+    { key: 'priority_support', label: 'Faster order assistance' },
+  ],
+  company: [
+    { key: 'priority_matching', label: 'Priority multi-farmer matching' },
+    { key: 'distance_sourcing', label: 'Distance-aware sourcing tools' },
+    { key: 'procurement_alerts', label: 'Procurement alerts and quote assistance' },
+    { key: 'priority_support', label: 'Priority enterprise support' },
+  ],
+});
+
 function planDefinitionForRole(role) {
   const definition = PLAN_DEFINITIONS[role];
   if (!definition) throw new HttpError(400, 'This role does not have a paid membership plan');
@@ -111,6 +132,8 @@ function publicMembership(subscription) {
     currentEnd: subscription.currentEnd,
     chargeAt: subscription.chargeAt,
     cancelAtCycleEnd: subscription.cancelAtCycleEnd,
+    isDemo: Boolean(subscription.rawLastEvent?.demo),
+    features: FEATURE_CATALOG[subscription.role] || [],
   };
 }
 
@@ -357,6 +380,7 @@ module.exports = {
   cancelSubscription,
   updateFromWebhook,
   publicMembership,
+  FEATURE_CATALOG,
   normaliseStatus,
   dateFromGateway,
 };

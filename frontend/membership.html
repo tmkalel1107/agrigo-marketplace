@@ -29,6 +29,12 @@
     .membership-status { margin:0 0 18px; padding:13px 16px; border:1px solid #dbe8cf; border-radius:14px; background:#f4faed; color:#456346; font-size:.82rem; }
     .membership-status:empty { display:none; }
     .membership-plan .btn[disabled] { cursor:default; opacity:.7; }
+    .membership-tools { display:grid; gap:12px; margin-bottom:24px; padding:20px; border:1px solid #d9e8b2; border-radius:20px; background:linear-gradient(110deg,#f3f9df,#fcfff4); }
+    .membership-tools h3 { margin:0; color:var(--rp-forest); font-family:var(--font-sans); }
+    .membership-tool-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+    .membership-tool { display:flex; flex-direction:column; gap:8px; padding:14px; border:1px solid #dfe9d2; border-radius:14px; background:#fffefa; color:var(--rp-forest); font-size:.82rem; }
+    .membership-tool strong { font-size:.9rem; }
+    @media(max-width:650px){ .membership-tool-grid{grid-template-columns:1fr} }
     @media(max-width:650px){ .membership-hero{padding:23px 18px}.membership-hero h2{font-size:1.55rem}.membership-hero-art{font-size:3rem}.membership-plans{grid-template-columns:1fr}.membership-plan{padding:19px} }
   </style>
 </head>
@@ -45,6 +51,7 @@
           </div>
           <div class="membership-status" id="membership-status" aria-live="polite"></div>
           <div class="membership-plans" id="membership-plans"></div>
+          <div class="membership-tools" id="membership-tools" style="display:none;"></div>
           <div class="membership-note"><strong>Secure recurring billing:</strong> your first payment authorises the monthly plan. Razorpay then handles future billing, while AgriGo verifies every payment and subscription webhook before keeping premium access active.</div>
         </div>
       </main>
@@ -75,13 +82,32 @@
 
       const statusBox = document.getElementById('membership-status');
       const upgradeButton = document.getElementById('membership-upgrade');
+      const toolsBox = document.getElementById('membership-tools');
+
+      function renderPremiumTools(membership) {
+        if (!toolsBox || !membership?.isPremium) return;
+        const isBuyer = role === 'buyer';
+        const cards = isBuyer ? [
+          '<a class="membership-tool" href="/products.html?sort=distance"><strong>📍 Nearby harvest mode</strong><span>Open produce sorted by your saved GPS/profile location.</span><b>Browse nearby →</b></a>',
+          '<a class="membership-tool" href="/customer/profile.html"><strong>🛒 Faster checkout</strong><span>Save your delivery address once for the next order.</span><b>Open saved address →</b></a>',
+          '<button type="button" class="membership-tool" id="btn-open-premium-alerts"><strong>🔔 Fresh-harvest alerts</strong><span>New farmer listings appear here as early in-app alerts.</span><b>Open alerts →</b></button>',
+        ] : [
+          '<a class="membership-tool" href="/index.html"><strong>✦ Premium benefits</strong><span>Your role-based priority tools are active.</span><b>Go to dashboard →</b></a>',
+          '<a class="membership-tool" href="/membership.html"><strong>✓ Active plan</strong><span>Membership status and renewal are verified through Razorpay.</span><b>Review plan →</b></a>',
+        ];
+        toolsBox.innerHTML = `<h3>Use your active ${AgriUI.escapeHtml(membership.plan?.name || 'Premium')} features</h3><div class="membership-tool-grid">${cards.join('')}</div>`;
+        toolsBox.style.display = 'grid';
+        const alertsButton = document.getElementById('btn-open-premium-alerts');
+        if (alertsButton) alertsButton.addEventListener('click', () => document.getElementById('btn-notifications')?.click());
+      }
 
       async function loadMembership() {
         try {
           const result = await AgriGo.api.get('/membership/me');
           const membership = result.membership || {};
           if (membership.isPremium) {
-            statusBox.textContent = `✓ ${membership.plan?.name || 'Premium'} is active${membership.currentEnd ? ` until ${new Date(membership.currentEnd).toLocaleDateString('en-IN')}` : ''}.`;
+            statusBox.textContent = `✓ ${membership.plan?.name || 'Premium'} is active${membership.currentEnd ? ` until ${new Date(membership.currentEnd).toLocaleDateString('en-IN')}` : ''}.${membership.isDemo ? ' Demo access — no payment charged.' : ''}`;
+            renderPremiumTools(membership);
             if (upgradeButton) {
               upgradeButton.textContent = 'Membership active';
               upgradeButton.disabled = true;
