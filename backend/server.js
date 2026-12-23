@@ -43,9 +43,16 @@ if (!tp || tp === 'false' || tp === '0') {
 
 // Security Headers & CSP
 const isProd = process.env.NODE_ENV === 'production';
-const allowedOrigins = process.env.ALLOWED_ORIGINS
-  ? process.env.ALLOWED_ORIGINS.split(',').map((s) => s.trim())
-  : (isProd ? false : '*');
+// Capacitor Android serves the bundled app from https://localhost. Keep the
+// native origins explicitly allowed so the APK can call the production API
+// while the browser origin list remains configurable through the environment.
+const nativeAppOrigins = ['https://localhost', 'http://localhost', 'capacitor://localhost', 'ionic://localhost'];
+const configuredOrigins = process.env.ALLOWED_ORIGINS
+  ? process.env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean)
+  : null;
+const allowedOrigins = configuredOrigins
+  ? Array.from(new Set([...configuredOrigins, ...nativeAppOrigins]))
+  : (isProd ? nativeAppOrigins : '*');
 
 app.use(cors({
   origin: allowedOrigins,
@@ -62,7 +69,7 @@ app.use((req, res, next) => {
   }
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; img-src 'self' data: https:; script-src 'self' 'unsafe-inline' https://checkout.razorpay.com; frame-src https://api.razorpay.com https://checkout.razorpay.com; connect-src 'self' https://lumberjack.razorpay.com https://api.razorpay.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com;"
+    "default-src 'self'; img-src 'self' data: https:; script-src 'self' 'unsafe-inline' https://checkout.razorpay.com; frame-src https://api.razorpay.com https://checkout.razorpay.com; connect-src 'self' https://agrigo-marketplace.onrender.com https://lumberjack.razorpay.com https://api.razorpay.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com;"
   );
   next();
 });
