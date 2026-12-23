@@ -12,7 +12,7 @@ button,input,select,textarea{font:inherit}a{color:var(--ks-green)}img{max-width:
 .app-main{min-width:0}.app-topbar{background:rgba(255,253,248,.94)!important;border-bottom:1px solid var(--ks-line)!important;backdrop-filter:blur(12px)}.topbar-title{color:var(--ks-forest)!important;font-weight:750}.app-content{padding:clamp(18px,3vw,34px)!important;max-width:1600px;margin:0 auto}
 :where(.stat-card,.card){background:var(--ks-paper)!important;border:1px solid var(--ks-line)!important}.stat-card{padding:20px!important}.stat-value{color:var(--ks-forest)!important}.card-header{border-bottom:1px solid var(--ks-line)!important}
 :where(table){border-collapse:separate;border-spacing:0}th{background:#f1f4ed;color:#365542;font-weight:700}td,th{padding:12px 14px;border-bottom:1px solid var(--ks-line)}
-/* Avoid over-animation: no tilt, shimmer, cursor glow or perpetual movement. */
-*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important} :where(.role-card,.product-card,.stat-card,.card,.btn):hover{transform:translateY(-2px);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+/* Motion is provided by agrigo-motion.css. Keep only the accessibility opt-out here. */
+:where(.role-card,.product-card,.stat-card,.card,.btn):hover{transform:translateY(-2px);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 @media(max-width:760px){.app-content{padding:16px!important}.sidebar-header{padding:16px}.topbar-actions{gap:6px}.topbar-title{font-size:1.05rem}.app-topbar{padding-inline:14px}.sidebar-logo img{width:132px;height:35px}}

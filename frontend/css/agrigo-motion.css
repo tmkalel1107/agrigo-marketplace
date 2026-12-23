@@ -1,0 +1,265 @@
+/* AgriGo Motion Layer
+   A tactile farm-to-home visual system shared by the website and Capacitor app. */
+
+:root {
+  --agri-forest: #123d2a;
+  --agri-moss: #2f7b4c;
+  --agri-lime: #d8f58a;
+  --agri-gold: #e0b24c;
+  --agri-coral: #eb7654;
+  --agri-ink: #1b3327;
+  --agri-paper: rgba(255, 255, 252, .88);
+  --agri-line: rgba(37, 91, 57, .14);
+  --agri-shadow: 0 18px 45px rgba(18, 61, 42, .10);
+  --agri-shadow-hover: 0 24px 60px rgba(18, 61, 42, .18);
+  --agri-ease: cubic-bezier(.2, .75, .2, 1);
+}
+
+@keyframes agri-rise {
+  from { opacity: 0; transform: translate3d(0, 22px, 0) scale(.97); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes agri-float {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-1deg); }
+  50% { transform: translate3d(0, -9px, 0) rotate(1deg); }
+}
+
+@keyframes agri-breathe {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(216, 245, 138, 0); }
+  50% { box-shadow: 0 0 0 9px rgba(216, 245, 138, .13); }
+}
+
+@keyframes agri-shift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes agri-sheen {
+  from { transform: translateX(-130%) skewX(-18deg); }
+  to { transform: translateX(180%) skewX(-18deg); }
+}
+
+@keyframes agri-orbit {
+  from { transform: rotate(0deg) translateX(5px) rotate(0deg); }
+  to { transform: rotate(360deg) translateX(5px) rotate(-360deg); }
+}
+
+@keyframes agri-dot-drift {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 72px 48px, -48px 72px; }
+}
+
+body {
+  background-color: #f7fbf4;
+  background-image:
+    radial-gradient(circle at 8% 8%, rgba(216, 245, 138, .20), transparent 25rem),
+    radial-gradient(circle at 92% 36%, rgba(224, 178, 76, .11), transparent 22rem);
+  color: var(--agri-ink);
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: .24;
+  background-image:
+    radial-gradient(circle, rgba(47, 123, 76, .24) 1px, transparent 1.4px),
+    radial-gradient(circle, rgba(224, 178, 76, .16) 1px, transparent 1.4px);
+  background-size: 36px 36px, 58px 58px;
+  animation: agri-dot-drift 28s linear infinite;
+}
+
+/* Organic geometry for the main surfaces. */
+:where(.card, .panel, .stat-card, .role-card, .product-card, .benefit-card,
+  .step-card, .form-card, .auth-card, .table-container, .membership-card,
+  .mobile-home-search, .mobile-home-categories a, .mobile-home-benefits) {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--agri-line) !important;
+  border-radius: 26px 12px 30px 16px !important;
+  background: var(--agri-paper) !important;
+  box-shadow: var(--agri-shadow) !important;
+  transition: transform .42s var(--agri-ease), box-shadow .42s var(--agri-ease),
+    border-color .42s var(--agri-ease), background .42s ease;
+}
+
+:where(.card, .panel, .stat-card, .role-card, .product-card, .benefit-card,
+  .step-card, .form-card, .auth-card, .table-container, .membership-card,
+  .mobile-home-categories a):hover {
+  transform: translateY(-7px) rotate(-.25deg);
+  border-color: rgba(47, 123, 76, .34) !important;
+  box-shadow: var(--agri-shadow-hover) !important;
+}
+
+:where(.card, .panel, .stat-card, .role-card, .product-card, .benefit-card,
+  .step-card, .form-card, .auth-card, .table-container, .membership-card)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(120deg, rgba(255,255,255,.34), transparent 35%, rgba(216,245,138,.08));
+  opacity: .65;
+}
+
+:where(.role-card, .product-card, .benefit-card, .step-card, .stat-card, .card, .panel) {
+  animation: agri-rise .72s var(--agri-ease) both;
+}
+
+:where(.role-card, .product-card, .benefit-card, .step-card, .stat-card, .card, .panel):nth-child(2) { animation-delay: .08s; }
+:where(.role-card, .product-card, .benefit-card, .step-card, .stat-card, .card, .panel):nth-child(3) { animation-delay: .16s; }
+:where(.role-card, .product-card, .benefit-card, .step-card, .stat-card, .card, .panel):nth-child(4) { animation-delay: .24s; }
+:where(.role-card, .product-card, .benefit-card, .step-card, .stat-card, .card, .panel):nth-child(5) { animation-delay: .32s; }
+
+/* Product tiles get a moving harvest stripe and a gentle image lift. */
+.product-card {
+  isolation: isolate;
+  border-radius: 32px 14px 24px 14px !important;
+}
+
+.product-card::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: -45%;
+  width: 28%;
+  height: 100%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.42), transparent);
+  transform: skewX(-18deg);
+}
+
+.product-card:hover::after { animation: agri-sheen .85s ease both; }
+.product-card img { transition: transform .65s var(--agri-ease), filter .65s ease; }
+.product-card:hover img { transform: scale(1.06) rotate(1.5deg); filter: saturate(1.12) contrast(1.03); }
+.product-card .grade, .product-card .badge, .product-card .status-badge { animation: agri-breathe 2.6s ease-in-out infinite; }
+
+/* Buttons feel like soft, physical controls. */
+:where(.btn, button, .mobile-home-promo a, .mobile-home-shop-button) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 15px 24px 15px 24px !important;
+  transition: transform .28s var(--agri-ease), box-shadow .28s var(--agri-ease), filter .28s ease;
+}
+
+:where(.btn, button, .mobile-home-promo a, .mobile-home-shop-button)::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 -120%;
+  width: 65%;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent, rgba(255,255,255,.26), transparent);
+  transform: skewX(-18deg);
+  transition: left .6s ease;
+}
+
+:where(.btn, button, .mobile-home-promo a, .mobile-home-shop-button):hover {
+  transform: translateY(-4px) scale(1.015);
+  filter: saturate(1.08);
+  box-shadow: 0 14px 28px rgba(18, 61, 42, .16);
+}
+
+:where(.btn, button, .mobile-home-promo a, .mobile-home-shop-button):hover::after { left: 150%; }
+:where(.btn, button, .mobile-home-promo a, .mobile-home-shop-button):active { transform: translateY(0) scale(.98); }
+
+/* Dashboard shell: sculpted navigation and a glass top bar. */
+.app-sidebar {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(160deg, #103b29 0%, #1c5d3b 52%, #123d2a 100%) !important;
+  box-shadow: 10px 0 34px rgba(18, 61, 42, .14);
+}
+
+.app-sidebar::before {
+  content: '';
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  right: -120px;
+  top: 14%;
+  border: 28px solid rgba(216, 245, 138, .12);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: agri-float 8s ease-in-out infinite;
+}
+
+.app-topbar {
+  background: rgba(255, 255, 252, .76) !important;
+  border-bottom: 1px solid rgba(37, 91, 57, .12) !important;
+  backdrop-filter: blur(18px) saturate(1.2);
+}
+
+.sidebar-link { border-radius: 18px 8px 18px 8px !important; }
+.sidebar-link.active { background: linear-gradient(135deg, #6f9b4d, #3f8652) !important; box-shadow: 0 10px 24px rgba(0,0,0,.18) !important; }
+.sidebar-link:hover { transform: translateX(5px); }
+.user-avatar { animation: agri-breathe 3.2s ease-in-out infinite; }
+
+.app-content > * { animation: agri-rise .68s var(--agri-ease) both; }
+.app-content > *:nth-child(2) { animation-delay: .08s; }
+.app-content > *:nth-child(3) { animation-delay: .16s; }
+.app-content > *:nth-child(4) { animation-delay: .24s; }
+
+/* Forms and tables receive the same tactile language. */
+:where(input, select, textarea, .form-control, .form-input) {
+  border-radius: 14px 8px 14px 8px !important;
+  transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+}
+
+:where(input, select, textarea, .form-control, .form-input):focus {
+  transform: translateY(-2px);
+  border-color: var(--agri-moss) !important;
+  box-shadow: 0 0 0 4px rgba(47, 123, 76, .13), 0 10px 24px rgba(18, 61, 42, .08) !important;
+}
+
+table tbody tr { transition: background .25s ease, transform .25s ease; }
+table tbody tr:hover { background: rgba(216, 245, 138, .12); transform: translateX(3px); }
+
+/* Homepage / APK-first surface. */
+.mobile-home-promo {
+  border-radius: 34px 14px 38px 16px !important;
+  background: linear-gradient(120deg, #103b29, #2f7b4c, #6f9b4d, #1d5a3a) !important;
+  background-size: 240% 240%;
+  animation: agri-shift 12s ease infinite, agri-rise .8s var(--agri-ease) both;
+  box-shadow: 0 24px 48px rgba(18, 61, 42, .19) !important;
+}
+
+.mobile-home-promo-art { animation: agri-float 4.5s ease-in-out infinite; }
+.mobile-home-categories a { animation: agri-rise .7s var(--agri-ease) both; }
+.mobile-home-categories a:nth-child(2) { animation-delay: .08s; }
+.mobile-home-categories a:nth-child(3) { animation-delay: .16s; }
+.mobile-home-categories a:nth-child(4) { animation-delay: .24s; }
+.mobile-home-categories a:nth-child(5) { animation-delay: .32s; }
+.mobile-home-categories i { transition: transform .45s var(--agri-ease), background .35s ease; }
+.mobile-home-categories a:hover i { transform: rotate(-8deg) scale(1.12); background: #e3f8b3; }
+.mobile-home-benefits { animation: agri-rise .8s .28s var(--agri-ease) both; }
+.mobile-home-shop-button { border-radius: 18px 30px 18px 30px !important; }
+
+.hero-img-wrapper { animation: agri-float 7s ease-in-out infinite; }
+.hero .badge { animation: agri-breathe 3s ease-in-out infinite; }
+
+@media (max-width: 760px) {
+  body::before { opacity: .14; animation-duration: 40s; }
+  :where(.card, .panel, .stat-card, .role-card, .product-card, .benefit-card,
+    .step-card, .form-card, .auth-card, .table-container, .membership-card) {
+    border-radius: 22px 10px 24px 12px !important;
+  }
+  :where(.card, .panel, .stat-card, .role-card, .product-card, .benefit-card,
+    .step-card, .form-card, .auth-card, .table-container, .membership-card):hover {
+    transform: translateY(-3px);
+  }
+  .mobile-home-promo-art { animation-duration: 6s; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
